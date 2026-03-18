@@ -6,6 +6,7 @@ import { useState, useRef, useEffect, useCallback, memo, useMemo } from "react";
 // ─────────────────────────────────────────────────────────
 
 const API_URL = "https://api.anthropic.com/v1/messages";
+const API_KEY = import.meta.env.VITE_ANTHROPIC_API_KEY;
 const AI_SYS = "Du er Hamim, AI-assistent for byggbransjen i Norge. Svar pa norsk. Ingen emojis. Ingen overskrifter med ###. Hjelp med BRA, BYA, u-grad, TEK17, NS 3940 og reguleringsplaner.";
 
 let _ctr = 1;
@@ -728,7 +729,7 @@ export default function App(){
   const fetchK = useCallback(async (k) => {
     setKLoad(true); setKInfo(null);
     try {
-      const res = await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},
+      const res = await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","x-api-key":API_KEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
         body:JSON.stringify({model:"claude-opus-4-6",max_tokens:600,system:"Ekspert pa norsk plan- og bygningsrett. Norsk. Ingen emojis. Ingen ### overskrifter.",
           messages:[{role:"user",content:"Gi kortfattet oversikt over typiske reguleringsbestemmelser for "+k+" kommune: tillatt BYA, u-grad, gesims, avstandskrav. Konkret med tall."}]})});
       const d = await res.json();
@@ -750,7 +751,7 @@ export default function App(){
       const newMsgs = [...prev, {r:"u",t:msg}];
       // Fire API call with the new messages
       const ctx = "Kommune:"+(kVal||"?")+" BRA:"+totBRA.toFixed(1)+" BYA:"+totBYA.toFixed(1)+" U-grad:"+(ugrad?ugrad.toFixed(1)+"%":"?");
-      fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},
+      fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","x-api-key":API_KEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
         body:JSON.stringify({model:"claude-opus-4-6",max_tokens:800,system:AI_SYS+" Kontekst:"+ctx,
           messages:newMsgs.map(m=>({role:m.r==="u"?"user":"assistant",content:m.t}))})})
         .then(r=>r.json())
