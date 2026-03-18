@@ -295,6 +295,29 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
           </>}
           {!ugTomt&&<div style={{padding:"10px 0",fontSize:13,color:LI}}>Fyll inn tomteareal.</div>}
         </Card>
+        {/* %-BRA vs %-BYA comparison */}
+        {ugTomt>0&&totBRA>0&&totBYA>0&&(()=>{const pBYA=(totBYA/ugTomt)*100;const pBRA=(totBRA/ugTomt)*100;return(
+          <Card style={{marginTop:14}}>
+            <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Sammenligning: %-BYA vs %-BRA</div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
+              <div style={{padding:"14px",background:"#fffbeb",borderRadius:10,border:"1px solid #fde68a",textAlign:"center"}}>
+                <div style={{fontSize:10,color:AM,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BYA</div>
+                <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBYA.toFixed(1)}%</div>
+                <div style={{fontSize:11,color:MU,marginTop:4}}>{totBYA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
+                <div style={{fontSize:10,color:LI,marginTop:2}}>Bebygd areal</div>
+              </div>
+              <div style={{padding:"14px",background:BLL,borderRadius:10,border:"1px solid #bfdbfe",textAlign:"center"}}>
+                <div style={{fontSize:10,color:BL,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BRA</div>
+                <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBRA.toFixed(1)}%</div>
+                <div style={{fontSize:11,color:MU,marginTop:4}}>{totBRA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
+                <div style={{fontSize:10,color:LI,marginTop:2}}>Bruksareal</div>
+              </div>
+            </div>
+            <div style={{padding:"10px 14px",background:"#f8fafc",borderRadius:8,border:"1px solid "+BOR,fontSize:12,color:MU,lineHeight:1.6}}>
+              Noen reguleringsplaner bruker %-BYA (bebygd areal), andre bruker %-BRA (bruksareal) som arealgrunnlag for utnyttelsesgrad. Sjekk din reguleringsplan for hvilken metode som gjelder.
+            </div>
+          </Card>
+        );})()}
       </div>
       {!isMobile&&<Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:10}}>Hurtiglenker</div>{[{l:"BRA Kalkulator",id:"bra"},{l:"BYA Kalkulator",id:"bya"},{l:"Last ned rapport",id:"rapport"}].map(q=><button key={q.id} onClick={()=>onGo(q.id)} style={{display:"block",width:"100%",marginBottom:6,padding:"9px 12px",background:BLL,border:"1px solid #bfdbfe",borderRadius:8,fontSize:12,color:BL,cursor:"pointer",textAlign:"left",fontWeight:500}}>{q.l}</button>)}</Card>}
     </div>
@@ -302,7 +325,7 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
 });
 
 // ── Rapport Page ──
-const PageRapport=memo(function PageRapport({totBRA,totBRAi,totBRAb,totBRAe,totBYA,parkBYA,totalBYA,ugrad,ugOk,ugMaksN,ugCol,rI,rB,rE,byaRows,parkering,isMobile}){
+const PageRapport=memo(function PageRapport({totBRA,totBRAi,totBRAb,totBRAe,totBYA,parkBYA,totalBYA,ugrad,ugOk,ugMaksN,ugCol,rI,rB,rE,byaRows,parkering,tomteAreal,isMobile}){
   const[generating,setGenerating]=useState(false);
   const[prosjekt,setProsjekt]=useState("");const[adresse,setAdresse]=useState("");const[tiltakshaver,setTiltakshaver]=useState("");
   const today=new Date();const datoStr=today.toLocaleDateString("nb-NO",{day:"numeric",month:"long",year:"numeric"});
@@ -336,23 +359,54 @@ const PageRapport=memo(function PageRapport({totBRA,totBRAi,totBRAb,totBRAe,totB
         [{l:"BRA-i (Internt)",v:totBRAi.toFixed(2)+" m2",c:[29,78,216]},{l:"BRA-b (Balkong/terrasse)",v:totBRAb.toFixed(2)+" m2",c:[16,185,129]},{l:"BRA-e (Eksternt)",v:totBRAe.toFixed(2)+" m2",c:[124,58,237]}].forEach(item=>{doc.setFillColor(250,251,252);doc.roundedRect(mg,y,cw,9,1.5,1.5,"F");doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(107,114,128);doc.text(item.l,mg+4,y+6);doc.setFont("helvetica","bold");doc.setTextColor(item.c[0],item.c[1],item.c[2]);doc.text(item.v,mg+cw-4,y+6,{align:"right"});y+=11;});
         doc.setFillColor(239,246,255);doc.roundedRect(mg,y,cw,10,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(59,130,246);doc.text("Totalt BRA",mg+4,y+7);doc.text(totBRA.toFixed(2)+" m2",mg+cw-4,y+7,{align:"right"});y+=16;
 
-        // Floor grouped room tables
+        // Floor grouped room tables with netto, brutto, wall
         const drawFloorRooms=(title,rows,color)=>{
           if(rows.length===0)return;
           const floors={};ETASJER.forEach(e=>{const g=rows.filter(r=>(r.etasje||ETASJER[0])===e);if(g.length>0)floors[e]=g;});
           cp(15);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(color[0],color[1],color[2]);doc.text(title,mg,y);y+=5;
+          // Table header
+          doc.setFillColor(247,249,251);doc.rect(mg,y,cw,6,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(156,163,175);
+          const hCols=[mg+2,mg+32,mg+62,mg+82,mg+100,mg+120,mg+145];
+          ["TYPE","L x B (m)","VEGG (m)","H (m)","NETTO","BRUTTO","ETASJE"].forEach((h,i)=>doc.text(h,hCols[i],y+4));y+=7;
           Object.entries(floors).forEach(([floor,fRows])=>{
             cp(10+fRows.length*8);doc.setFillColor(240,244,255);doc.rect(mg,y,cw,6,"F");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(59,130,246);
-            const fSum=fRows.reduce((s,r)=>s+roomNetto(r.l,r.b),0);doc.text(floor,mg+3,y+4);doc.text(fSum.toFixed(2)+" m2",mg+cw-4,y+4,{align:"right"});y+=7;
+            const fSumN=fRows.reduce((s,r)=>s+roomNetto(r.l,r.b),0);const fSumB=fRows.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
+            doc.text(floor,mg+3,y+4);doc.text("N: "+fSumN.toFixed(2)+"  B: "+fSumB.toFixed(2)+" m2",mg+cw-4,y+4,{align:"right"});y+=7;
             doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(31,41,55);
-            fRows.forEach(r=>{const n=roomNetto(r.l,r.b);if(n>0){doc.text(r.type,mg+4,y+4);doc.text(pf(r.l).toFixed(2)+"x"+pf(r.b).toFixed(2)+" m",mg+45,y+4);
-              const hV=pf(r.h);if(hV>0){const warn=VARIG_OPPHOLD.includes(r.type)&&hV<2.4;if(warn){doc.setTextColor(245,158,11);doc.setFont("helvetica","bold");}doc.text("H:"+hV.toFixed(2)+"m",mg+90,y+4);if(warn){doc.setTextColor(31,41,55);doc.setFont("helvetica","normal");}}
-              doc.text(n.toFixed(2)+" m2",mg+cw-4,y+4,{align:"right"});ln(mg,y+6,mg+cw,y+6,[229,231,235],0.2);y+=7;}});y+=3;
-          });y+=4;
+            fRows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(8);
+              const hV=pf(r.h);const vV=pf(r.v);const warn=VARIG_OPPHOLD.includes(r.type)&&hV>0&&hV<2.4;
+              doc.text(r.type,hCols[0],y+4);
+              doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),hCols[1],y+4);
+              doc.text(vV>0?vV.toFixed(2):"-",hCols[2],y+4);
+              if(warn){doc.setTextColor(245,158,11);doc.setFont("helvetica","bold");}
+              doc.text(hV>0?hV.toFixed(2):"-",hCols[3],y+4);
+              if(warn){doc.setTextColor(31,41,55);doc.setFont("helvetica","normal");}
+              doc.text(n>0?n.toFixed(2):"-",hCols[4],y+4);
+              doc.setTextColor(107,114,128);doc.text(br>0?br.toFixed(2):"-",hCols[5],y+4);doc.setTextColor(31,41,55);
+              ln(mg,y+6,mg+cw,y+6,[229,231,235],0.2);y+=7;}});y+=3;
+          });
+          // Height warnings summary
+          const warns=rows.filter(r=>VARIG_OPPHOLD.includes(r.type)&&pf(r.h)>0&&pf(r.h)<2.4);
+          if(warns.length>0){doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(245,158,11);doc.text("TEK17: "+warns.length+" rom under 2,4 m takhøyde",mg,y+3);y+=6;}
+          y+=4;
         };
         drawFloorRooms("BRA-i",rI,[29,78,216]);
-        if(rB.length>0){cp(10);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(16,185,129);doc.text("BRA-b",mg,y);y+=5;rB.forEach(r=>{const n=roomNetto(r.l,r.b);if(n>0){doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(31,41,55);doc.text(r.type+" "+pf(r.l).toFixed(2)+"x"+pf(r.b).toFixed(2),mg+4,y+4);doc.text(n.toFixed(2)+" m2",mg+cw-4,y+4,{align:"right"});y+=7;}});y+=4;}
-        if(rE.length>0){cp(10);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(124,58,237);doc.text("BRA-e",mg,y);y+=5;rE.forEach(r=>{const n=roomNetto(r.l,r.b);if(n>0){doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(31,41,55);doc.text(r.type+" "+pf(r.l).toFixed(2)+"x"+pf(r.b).toFixed(2),mg+4,y+4);doc.text(n.toFixed(2)+" m2",mg+cw-4,y+4,{align:"right"});y+=7;}});y+=4;}
+        // BRA-b and BRA-e with netto/brutto/wall
+        const drawSimpleRooms=(title,rows,color)=>{
+          if(rows.length===0)return;cp(10+rows.length*8);
+          doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(color[0],color[1],color[2]);doc.text(title,mg,y);y+=5;
+          doc.setFillColor(247,249,251);doc.rect(mg,y,cw,6,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(156,163,175);
+          ["TYPE","L x B (m)","VEGG (m)","NETTO","BRUTTO"].forEach((h,i)=>doc.text(h,[mg+2,mg+40,mg+75,mg+100,mg+135][i],y+4));y+=7;
+          doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(31,41,55);
+          rows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(8);
+            doc.text(r.type,mg+2,y+4);doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),mg+40,y+4);
+            doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"-",mg+75,y+4);
+            doc.text(n>0?n.toFixed(2):"-",mg+100,y+4);
+            doc.setTextColor(107,114,128);doc.text(br>0?br.toFixed(2):"-",mg+135,y+4);doc.setTextColor(31,41,55);
+            ln(mg,y+6,mg+cw,y+6,[229,231,235],0.2);y+=7;}});y+=4;
+        };
+        drawSimpleRooms("BRA-b",rB,[16,185,129]);
+        drawSimpleRooms("BRA-e",rE,[124,58,237]);
       }
 
       // BYA with parking
@@ -362,12 +416,27 @@ const PageRapport=memo(function PageRapport({totBRA,totBRAi,totBRAb,totBRAe,totB
         doc.setFillColor(255,251,235);doc.roundedRect(mg,y,cw,10,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(146,64,14);doc.text("Totalt BYA",mg+4,y+7);doc.text(totalBYA.toFixed(2)+" m2",mg+cw-4,y+7,{align:"right"});y+=16;
       }
 
-      if(ugrad!==null){cp(20);ln(mg,y,mg+cw,y,[8,145,178],0.8);y+=6;doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(31,41,55);doc.text("Utnyttelsesgrad",mg,y);y+=10;doc.setFontSize(24);const uc=ugOk===true?[16,185,129]:ugOk===false?[239,68,68]:[107,114,128];doc.setTextColor(uc[0],uc[1],uc[2]);doc.text(ugrad.toFixed(1)+"%",mg,y);y+=4;if(ugMaksN>0){doc.setFontSize(10);doc.setFont("helvetica","normal");doc.setTextColor(107,114,128);doc.text("Maks: "+ugMaksN+"%  |  "+(ugOk?"Innenfor":"Overskrider"),mg,y+4);y+=10;}y+=6;}
+      if(ugrad!==null){cp(20);ln(mg,y,mg+cw,y,[8,145,178],0.8);y+=6;doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(31,41,55);doc.text("Utnyttelsesgrad",mg,y);y+=10;doc.setFontSize(24);const uc=ugOk===true?[16,185,129]:ugOk===false?[239,68,68]:[107,114,128];doc.setTextColor(uc[0],uc[1],uc[2]);doc.text(ugrad.toFixed(1)+"%",mg,y);y+=4;if(ugMaksN>0){doc.setFontSize(10);doc.setFont("helvetica","normal");doc.setTextColor(107,114,128);doc.text("Maks: "+ugMaksN+"%  |  "+(ugOk?"Innenfor":"Overskrider"),mg,y+4);y+=10;}y+=8;
+        // %-BRA vs %-BYA comparison
+        const ugTomt2=pf(tomteAreal);
+        if(ugTomt2>0&&totBRA>0&&totalBYA>0){
+          const pBYA=(totalBYA/ugTomt2*100);const pBRA=(totBRA/ugTomt2*100);
+          cp(20);doc.setFontSize(10);doc.setFont("helvetica","bold");doc.setTextColor(31,41,55);doc.text("Sammenligning: %-BYA vs %-BRA",mg,y);y+=6;
+          doc.setFont("helvetica","normal");doc.setFontSize(9);
+          doc.setFillColor(255,251,235);doc.roundedRect(mg,y,cw/2-3,14,2,2,"F");
+          doc.setTextColor(245,158,11);doc.text("%-BYA",mg+4,y+5);doc.setTextColor(31,41,55);doc.setFont("helvetica","bold");doc.text(pBYA.toFixed(1)+"%",mg+cw/2-7,y+5,{align:"right"});
+          doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(107,114,128);doc.text(totalBYA.toFixed(1)+" / "+ugTomt2+" m2",mg+4,y+11);
+          doc.setFillColor(239,246,255);doc.roundedRect(mg+cw/2+3,y,cw/2-3,14,2,2,"F");
+          doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(59,130,246);doc.text("%-BRA",mg+cw/2+7,y+5);doc.setTextColor(31,41,55);doc.setFont("helvetica","bold");doc.text(pBRA.toFixed(1)+"%",mg+cw-4,y+5,{align:"right"});
+          doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(107,114,128);doc.text(totBRA.toFixed(1)+" / "+ugTomt2+" m2",mg+cw/2+7,y+11);
+          y+=20;
+        }
+      }
 
       const tp=doc.internal.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);ln(mg,282,mg+cw,282,[229,231,235],0.3);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(156,163,175);doc.text("ByggKalk Pro | NS 3940:2023 | TEK17 | Veiledende",mg,287);doc.text("Side "+i+"/"+tp,mg+cw,287,{align:"right"});}
       doc.save("byggkalk-"+(prosjekt?prosjekt.replace(/[^a-zA-Z0-9]/g,"-").toLowerCase()+"-":"")+today.toISOString().slice(0,10)+".pdf");
     }catch(e){console.error(e);alert("Feil ved PDF.");}setGenerating(false);
-  },[totBRA,totBRAi,totBRAb,totBRAe,totBYA,totalBYA,parkBYA,parkering,ugrad,ugOk,ugMaksN,rI,rB,rE,byaRows,datoStr,today,prosjekt,adresse,tiltakshaver]);
+  },[totBRA,totBRAi,totBRAb,totBRAe,totBYA,totalBYA,parkBYA,parkering,ugrad,ugOk,ugMaksN,rI,rB,rE,byaRows,datoStr,today,prosjekt,adresse,tiltakshaver,tomteAreal]);
 
   return(<div>
     <div style={{marginBottom:20}}><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>Last ned rapport</div><div style={{fontSize:13,color:MU}}>Generer en PDF-rapport.</div></div>
@@ -392,7 +461,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBRAi,totBRAb,totBRAe,totB
           <button onClick={generatePDF} disabled={generating} style={{width:"100%",padding:"14px 24px",background:generating?"#93c5fd":"linear-gradient(135deg,"+BL+",#1d4ed8)",color:W,border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:generating?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 14px rgba(59,130,246,0.3)"}}>{generating?<><div style={{width:18,height:18,border:"2px solid rgba(255,255,255,0.3)",borderTopColor:W,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/>Genererer...</>:<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Last ned PDF</>}</button>
           <style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style>
         </Card>
-        {!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:12}}>Rapporten inneholder</div>{["Prosjektinfo","BRA med etasjefordeling","Takhøyde-validering","BYA inkl. parkering","Utnyttelsesgrad","Romtabeller"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:GR+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:MU}}>{item}</span></div>)}</Card></div>}
+        {!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:12}}>Rapporten inneholder</div>{["Prosjektinfo","BRA netto og brutto per rom","Veggtykkelse per rom","Etasjefordeling","Takhøyde (TEK17)","BYA inkl. parkering","%-BYA vs %-BRA","Utnyttelsesgrad"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:GR+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:MU}}>{item}</span></div>)}</Card></div>}
       </div>
     )}
   </div>);
@@ -436,7 +505,7 @@ export default function App(){
     case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
     case"ugrad":return<PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile}/>;
     case"regler":return<PageRegler/>;
-    case"rapport":return<PageRapport totBRA={totBRA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totBYA={totBYAbygg} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} isMobile={isMobile}/>;
+    case"rapport":return<PageRapport totBRA={totBRA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totBYA={totBYAbygg} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} tomteAreal={tomte} isMobile={isMobile}/>;
     default:return<PageDash totBRA={totBRA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
   }};
 
