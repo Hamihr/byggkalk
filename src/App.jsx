@@ -660,8 +660,9 @@ export default function App(){
   },[projects.length,activeId,switchProject]);
 
   // ── Totals ──
-  const totBRAi=rI.reduce((s,r)=>s+roomNetto(r.l,r.b),0);const totBRAb=rB.reduce((s,r)=>s+roomNetto(r.l,r.b),0);const totBRAe=rE.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
-  const totKL=kl.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
+  const isMV=(r)=>{const h=pf(r.h);const b=pf(r.b);return(h===0||h>=1.9)&&(b===0||b>=0.6);};
+  const totBRAi=rI.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);const totBRAb=rB.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);const totBRAe=rE.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);
+  const totKL=kl.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);
   const totBRA=totBRAi+totBRAb+totBRAe+totKL;
   const totTBA=tba.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
   const totBYAbygg=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,r.v,r.type).bya,0);
