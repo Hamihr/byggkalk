@@ -39,6 +39,8 @@ const REGLER = [
   {id:23,kat:"TEK17",tittel:"Gesims- og monehøyde",tekst:"Gesimshøyde: hoyde til skjaeringen mellom yttervegg og takflate, malt fra planert terrengs gjennomsnittsniva. Monehøyde: hoyde til skjaeringen mellom to skra takflater. Uten reguleringsplan: maks gesims 8 m, maks mone 9 m. Avstand til nabogrense = halvparten av gesimshøyde, min 4 m.",farge:"#6366f1"},
   {id:24,kat:"TEK17",tittel:"NS 3940:2012 vs 2023",tekst:"TEK17 refererer fortsatt til NS 3940:2012 for byggesaker og prosjektering. NS 3940:2023 gjelder for salg, taksering og markedsforing fra 1. januar 2024. Ved beregning av grad av utnytting brukes den forskriften og NS-versjonen som gjaldt da arealplanen ble godkjent.",farge:"#6366f1"},
   {id:25,kat:"BRA-i",tittel:"Kjeller og loft",tekst:"Kjeller og loft er maleverdig dersom fri hoyde er minst 1,90 m og bredden er minst 0,60 m. Arealet males fra der hoydekravet er oppfylt. Uinnredet loft og kald kjeller regnes normalt som sekundaerareal. Innredet kjellerstue eller loftstue med takhøyde over 2,4 m regnes som rom for varig opphold.",farge:"#3b82f6"},
+  {id:26,kat:"TEK17",tittel:"Klimagassregnskap",tekst:"TEK17 \u00A7 17-1 krever klimagassregnskap for boligblokker og yrkesbygg fra 1. juli 2022 (NS 3720:2018). Sm\u00E5hus er forel\u00F8pig unntatt. Regnskapet skal inkludere modulene A1\u2013A3, A4, B2 og B4 med 50 \u00E5rs beregningsperiode. Nye grenseverdier per m\u00B2 BTA er under innf\u00F8ring.",farge:"#059669"},
+  {id:27,kat:"TEK17",tittel:"DK-grenseverdi for klimagass",tekst:"Danmark innf\u00F8rte i 2023 en grenseverdi p\u00E5 12 kg CO\u2082e/m\u00B2/\u00E5r for bygg over 1000 m\u00B2. Denne grensen inkluderer b\u00E5de materialutslipp og energibruk i drift. Norge forventes \u00E5 innf\u00F8re tilsvarende krav. Estimater for kun materialer (A1\u2013A3) er vesentlig lavere enn denne grensen.",farge:"#059669"},
 ];
 
 const pf=v=>parseFloat(v)||0;
@@ -243,11 +245,11 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
   return(<div>
     <div style={{marginBottom:20}}>
       <div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:2}}>Klimagassindikator</div>
-      <div style={{fontSize:13,color:MU}}>Forenklet estimat av CO\u2082-utslipp fra materialer iht. TEK17 \u00A7 17-1</div>
+      <div style={{fontSize:13,color:MU}}>Forenklet estimat av klimagassutslipp fra materialer</div>
     </div>
 
     <div style={{padding:"12px 16px",background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:10,fontSize:12,color:"#065f46",lineHeight:1.7,marginBottom:16}}>
-      Fra 1. juli 2022 krever TEK17 klimagassregnskap for boligblokker og yrkesbygg (NS 3720:2018). Sm\u00E5hus er forel\u00F8pig unntatt. Nye grenseverdier per m\u00B2 BTA er under innf\u00F8ring. Denne kalkulatoren gir et veiledende overslag \u2014 ikke et fullstendig regnskap.
+      Denne kalkulatoren gir et veiledende overslag basert p\u00E5 bygningstype \u2014 ikke et fullstendig klimagassregnskap etter NS 3720. Verdiene dekker kun materialutslipp (A1\u2013A3). Danmarks grenseverdi p\u00E5 12 kg inkluderer b\u00E5de materialer og energi i drift.
     </div>
 
     <Card style={{marginBottom:16}}>
@@ -258,34 +260,35 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
           <select value={klimaType} onChange={e=>setKlimaType(e.target.value)} style={{padding:"10px 14px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",cursor:"pointer",fontWeight:500}}>
             {BYGG_TYPER.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}
           </select>
-          <div style={{fontSize:11,color:LI,marginTop:6}}>Referanseverdi: <b>{valgt.co2} kg CO\u2082e/m\u00B2 BTA</b> (modul A1\u2013A3)</div>
+          <div style={{fontSize:11,color:LI,marginTop:6}}>Referanse: {valgt.co2} kg CO\u2082e per m\u00B2 BTA</div>
         </div>
         <div>
           <div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:600}}>Bruttoareal (BTA)</div>
           <div style={{padding:"12px 16px",background:"#f5f3ff",borderRadius:8,border:"1px solid #c4b5fd"}}>
             <div style={{fontSize:24,fontWeight:800,color:PU}}>{totBTA>0?totBTA.toFixed(1):"0"} <span style={{fontSize:13,fontWeight:400,color:LI}}>m\u00B2</span></div>
           </div>
-          <div style={{fontSize:11,color:LI,marginTop:6}}>Hentes automatisk fra BRA-kalkulatoren.</div>
+          <div style={{fontSize:11,color:LI,marginTop:6}}>Hentes fra BRA-kalkulatoren.</div>
         </div>
       </div>
     </Card>
 
     {totBTA>0?(<>
       <Card style={{marginBottom:16,border:"2px solid "+(underDK?GR:"#0891b2")}}>
-        <div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Estimert klimagassutslipp</div>
+        <div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Resultat</div>
         <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr 1fr":"1fr 1fr 1fr 1fr",gap:12,marginBottom:16}}>
           {[
-            {tittel:"Totalt",verdi:(totalCO2/1000).toFixed(1),enhet:"tonn CO\u2082e",bg:"#f0fdf4",fc:GR},
-            {tittel:"Per m\u00B2 BTA",verdi:valgt.co2.toFixed(1),enhet:"kg CO\u2082e/m\u00B2",bg:"#f0fdf4",fc:GR},
-            {tittel:"Per \u00E5r (50 \u00E5r)",verdi:perAr.toFixed(2),enhet:"kg CO\u2082e/m\u00B2/\u00E5r",bg:"#f0fdf4",fc:GR},
-            {tittel:"DK-grense (12 kg)",verdi:underDK?"Under":"Over",enhet:"grenseverdi",bg:underDK?"#f0fdf4":"#fef2f2",fc:underDK?GR:RE},
-          ].map(k=><div key={k.tittel} style={{padding:14,background:k.bg,borderRadius:10,textAlign:"center"}}>
-            <div style={{fontSize:10,color:k.fc,fontWeight:600,textTransform:"uppercase",letterSpacing:".04em",marginBottom:4}}>{k.tittel}</div>
-            <div style={{fontSize:22,fontWeight:800,color:TX}}>{k.verdi}</div>
+            {tittel:"Totalt",verdi:(totalCO2/1000).toFixed(1),enhet:"tonn CO\u2082e"},
+            {tittel:"Per m\u00B2 BTA",verdi:valgt.co2.toFixed(1),enhet:"kg CO\u2082e"},
+            {tittel:"Per \u00E5r (50 \u00E5r)",verdi:perAr.toFixed(2),enhet:"kg (kun materialer)"},
+            {tittel:"DK-grense",verdi:underDK?"Under":"Over",enhet:"12 kg (mat.+energi)"},
+          ].map(k=>{const isLast=k.tittel==="DK-grense";return<div key={k.tittel} style={{padding:14,background:isLast?(underDK?"#f0fdf4":"#fef2f2"):"#f0fdf4",borderRadius:10,textAlign:"center"}}>
+            <div style={{fontSize:10,color:isLast?(underDK?GR:RE):GR,fontWeight:600,textTransform:"uppercase",letterSpacing:".04em",marginBottom:4}}>{k.tittel}</div>
+            <div style={{fontSize:22,fontWeight:800,color:isLast?(underDK?GR:RE):TX}}>{k.verdi}</div>
             <div style={{fontSize:11,color:MU,marginTop:2}}>{k.enhet}</div>
-          </div>)}
+          </div>;})}
         </div>
-        <div style={{marginBottom:6,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0 kg</span><span style={{color:AM}}>DK-grense: 12</span><span>20 kg CO\u2082e/m\u00B2</span></div>
+        <div style={{padding:"8px 12px",background:"#fffbeb",borderRadius:8,border:"1px solid #fde68a",fontSize:11,color:"#92400e",marginBottom:12}}>DK-grensen p\u00E5 12 kg/m\u00B2/\u00E5r inkluderer b\u00E5de materialer og energibruk i drift. V\u00E5rt estimat viser kun materialdelen, s\u00E5 tallet er vesentlig lavere.</div>
+        <div style={{marginBottom:6,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0</span><span style={{color:AM}}>DK-grense: 12</span><span>20 kg</span></div>
         <div style={{background:"#f0f2f5",borderRadius:20,height:14,position:"relative",overflow:"hidden"}}>
           <div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(valgt.co2/20*100,100)+"%",background:underDK?GR:RE,borderRadius:20,transition:"width .5s"}}/>
           <div style={{position:"absolute",left:"60%",top:0,height:"100%",width:3,background:AM,opacity:.8}}/>
@@ -293,7 +296,7 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
       </Card>
 
       <Card style={{marginBottom:16}}>
-        <div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Sammenligning av bygningstyper</div>
+        <div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Sammenligning</div>
         {BYGG_TYPER.map(b=>{const pct=b.co2/10*100;const aktiv=b.id===klimaType;return(
           <div key={b.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:6,padding:aktiv?"8px 10px":"4px 10px",background:aktiv?BLL:"transparent",borderRadius:8,border:aktiv?"1px solid #bfdbfe":"1px solid transparent",cursor:"pointer"}} onClick={()=>setKlimaType(b.id)}>
             <div style={{fontSize:12,color:aktiv?BL:TX,fontWeight:aktiv?700:400,width:isMobile?110:190,flexShrink:0}}>{b.label}</div>
@@ -305,16 +308,25 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
         );})}
       </Card>
 
-      <Card>
-        <div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:10}}>Om klimagassregnskap i TEK17</div>
-        <div style={{fontSize:12,color:MU,lineHeight:1.8}}>
-          <b>Hvem gjelder kravet for?</b> Boligblokker og yrkesbygg. Sm\u00E5hus (inntil 3 etasjer, maks 4 boenheter) er forel\u00F8pig unntatt.<br/><br/>
-          <b>Hva skal regnskapet inneholde?</b> Modulene A1\u2013A3 (produksjon av materialer), A4 (transport til byggeplass), B2 (vedlikehold) og B4 (utskifting) iht. NS 3720:2018.<br/><br/>
-          <b>Beregningsperiode:</b> 50 \u00E5r, i tr\u00E5d med EUs taksonomi og Level(s).<br/><br/>
-          <b>Grenseverdier:</b> Danmark innf\u00F8rte i 2023 en grenseverdi p\u00E5 12 kg CO\u2082e/m\u00B2/\u00E5r. Norge forventes \u00E5 innf\u00F8re tilsvarende grenseverdier.<br/><br/>
-          <b>Merk:</b> Verdiene i denne kalkulatoren er forenklede referanseestimater for modul A1\u2013A3 og er kun veiledende. Et fullstendig klimagassregnskap krever EPD-data og mengdeberegninger.
+      {/* Regelverkskort */}
+      <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:12}}>
+        <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid #059669"}}>
+          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Krav i TEK17 \u00A7 17-1</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Klimagassregnskap er p\u00E5krevd for boligblokker og yrkesbygg fra 1. juli 2022. Sm\u00E5hus (inntil 3 etasjer, maks 4 boenheter) er forel\u00F8pig unntatt.</div>
         </div>
-      </Card>
+        <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid #059669"}}>
+          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Moduler som inng\u00E5r</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>A1\u2013A3 (produksjon), A4 (transport), B2 (vedlikehold) og B4 (utskifting). Basert p\u00E5 NS 3720:2018 med 50 \u00E5rs beregningsperiode.</div>
+        </div>
+        <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid "+AM}}>
+          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Grenseverdier</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Danmark innf\u00F8rte i 2023 en grense p\u00E5 12 kg CO\u2082e/m\u00B2/\u00E5r (materialer + energi). Norge forventes \u00E5 innf\u00F8re tilsvarende krav.</div>
+        </div>
+        <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid "+RE}}>
+          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Viktig forbehold</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Denne kalkulatoren gir kun et forenklet estimat for modul A1\u2013A3. Et fullstendig regnskap krever EPD-data og mengdeberegninger fra prosjektet.</div>
+        </div>
+      </div>
     </>):(
       <Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:TX,marginBottom:6}}>Ingen BTA beregnet</div><div style={{fontSize:13,color:MU}}>Legg inn rom i BRA-kalkulatoren for \u00E5 beregne klimagassutslipp.</div></div></Card>
     )}
