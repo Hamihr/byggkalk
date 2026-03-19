@@ -49,8 +49,9 @@ const roomBrutto=(l,b,v)=>(pf(l)+pf(v)*2)*(pf(b)+pf(v)*2);
 const byaBYA=(l,b,v,type)=>{const br=roomBrutto(l,b,v);const f=(type==="Overbygd terrasse"||type==="Takoverbygg")?0.5:1;return{bya:br*f,netto:pf(l)*pf(b),f};};
 const PARK_M2=18;
 
-const BG="#f5f7fa",W="#ffffff",BOR="#e5e7eb",BL="#3b82f6",BLL="#eff6ff",TX="#1f2937",MU="#6b7280",LI="#9ca3af",GR="#10b981",RE="#ef4444",AM="#f59e0b",PU="#7c3aed";
-const iStyle={padding:"7px 10px",border:"1px solid "+BOR,borderRadius:7,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"};
+const BG="#f0f4f8",W="#ffffff",BOR="#d6e0ec",BL="#1a56db",BLL="#e8f0fe",TX="#0f1b2d",MU="#475569",LI="#94a3b8",GR="#10b981",RE="#ef4444",AM="#f59e0b",PU="#6d28d9";
+const DARK="#0f2b4c",ACCENT="#3b82f6",SIDE_BG="#0c2340",SIDE_TX="#b0c7e0",SIDE_HL="#1a56db";
+const iStyle={padding:"8px 11px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"};
 
 function useIsMobile(bp=700){const[m,s]=useState(typeof window!=="undefined"?window.innerWidth<bp:false);useEffect(()=>{const h=()=>s(window.innerWidth<bp);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[bp]);return m;}
 
@@ -235,70 +236,76 @@ const LandingPage=memo(function LandingPage({onEnter}){
     {icon:"↓",title:"PDF-rapport",desc:"Profesjonell rapport med alle beregninger, klar for innsending eller arkiv."},
   ];
   return(
-    <div style={{minHeight:"100vh",background:"#fafbfc",fontFamily:"'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif",display:"flex",flexDirection:"column"}}>
-      {/* Subtle blueprint grid background */}
-      <div style={{position:"fixed",inset:0,opacity:.025,backgroundImage:"linear-gradient(#94a3b8 1px,transparent 1px),linear-gradient(90deg,#94a3b8 1px,transparent 1px)",backgroundSize:"60px 60px",pointerEvents:"none",zIndex:0}}/>
-
-      {/* Nav bar */}
-      <header style={{position:"relative",zIndex:2,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"18px 32px",borderBottom:"1px solid #e8ecf0"}}>
-        <div style={{display:"flex",alignItems:"center",gap:10}}>
-          <div style={{width:36,height:36,borderRadius:10,background:"linear-gradient(135deg,#1e293b,#334155)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:800,fontSize:16}}>B</div>
-          <span style={{fontSize:16,fontWeight:700,color:"#1e293b",letterSpacing:"-.02em"}}>ByggKalk Pro</span>
+    <div style={{minHeight:"100vh",fontFamily:"'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif",display:"flex",flexDirection:"column",background:"#fff"}}>
+      {/* Nav bar — dark blue */}
+      <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 40px",height:64,background:"#0c2340",position:"relative",zIndex:10}}>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <div style={{width:36,height:36,borderRadius:8,background:"#3b82f6",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:800,fontSize:16}}>B</div>
+          <span style={{fontSize:16,fontWeight:700,color:"#fff",letterSpacing:"-.02em"}}>ByggKalk Pro</span>
         </div>
-        <a href="mailto:hamimihrari@gmail.com" style={{fontSize:13,color:"#64748b",textDecoration:"none",borderBottom:"1px solid transparent",transition:"border .2s"}}>hamimihrari@gmail.com</a>
+        <div style={{display:"flex",alignItems:"center",gap:24}}>
+          <span style={{fontSize:13,color:"#7ba4cf"}}>NS 3940:2023  ·  TEK17</span>
+          <a href="mailto:hamimihrari@gmail.com" style={{fontSize:13,color:"#a5c4e8",textDecoration:"none"}}>hamimihrari@gmail.com</a>
+        </div>
       </header>
 
-      {/* Hero */}
-      <section style={{position:"relative",zIndex:1,flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"60px 24px 40px",textAlign:"center"}}>
-        <div style={{display:"inline-flex",alignItems:"center",gap:8,background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:20,padding:"6px 16px",marginBottom:28}}>
-          <span style={{width:6,height:6,borderRadius:"50%",background:"#10b981"}}/>
-          <span style={{fontSize:12,color:"#475569",fontWeight:500}}>NS 3940:2023  ·  TEK17  ·  Gratis verktøy</span>
+      {/* Hero — blue diagonal band */}
+      <section style={{position:"relative",overflow:"hidden",flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"80px 24px 60px",textAlign:"center"}}>
+        {/* Diagonal blue accent shape */}
+        <div style={{position:"absolute",top:0,right:0,width:"55%",height:"100%",background:"linear-gradient(135deg,#d6eaff 0%,#a5c8f7 60%,#3b82f6 100%)",clipPath:"polygon(30% 0,100% 0,100% 100%,0% 100%)",opacity:.18,pointerEvents:"none"}}/>
+        <div style={{position:"absolute",top:0,right:0,width:"40%",height:"100%",background:"linear-gradient(150deg,#3b82f6 0%,#1a56db 100%)",clipPath:"polygon(40% 0,100% 0,100% 80%)",opacity:.12,pointerEvents:"none"}}/>
+
+        <div style={{position:"relative",zIndex:2}}>
+          <div style={{display:"inline-flex",alignItems:"center",gap:8,background:"#e8f0fe",border:"1px solid #bdd4f5",borderRadius:20,padding:"6px 18px",marginBottom:28}}>
+            <span style={{width:7,height:7,borderRadius:"50%",background:"#10b981"}}/>
+            <span style={{fontSize:12,color:"#1a56db",fontWeight:600}}>Gratis profesjonelt verktøy</span>
+          </div>
+
+          <h1 style={{fontSize:"clamp(34px, 5vw, 54px)",fontWeight:800,color:"#0c2340",lineHeight:1.08,letterSpacing:"-.03em",maxWidth:700,margin:"0 auto 18px"}}>
+            Profesjonell<br/>arealberegning
+          </h1>
+          <p style={{fontSize:"clamp(15px, 2vw, 18px)",color:"#475569",maxWidth:540,lineHeight:1.7,margin:"0 auto 40px"}}>
+            Beregn BRA, BYA, BTA og utnyttelsesgrad etter gjeldende regelverk — alt i ett verktøy. Enkelt, presist og veiledende.
+          </p>
+          <button onClick={onEnter} style={{padding:"15px 44px",background:"linear-gradient(135deg,#1a56db,#3b82f6)",color:"#fff",border:"none",borderRadius:10,fontSize:16,fontWeight:700,cursor:"pointer",letterSpacing:"-.01em",boxShadow:"0 4px 20px rgba(26,86,219,.35)",transition:"transform .15s,box-shadow .15s"}}
+            onMouseEnter={e=>{e.target.style.transform="translateY(-2px)";e.target.style.boxShadow="0 8px 30px rgba(26,86,219,.4)";}}
+            onMouseLeave={e=>{e.target.style.transform="";e.target.style.boxShadow="0 4px 20px rgba(26,86,219,.35)";}}>
+            Kom i gang →
+          </button>
         </div>
 
-        <h1 style={{fontSize:"clamp(32px, 5vw, 52px)",fontWeight:800,color:"#0f172a",lineHeight:1.1,letterSpacing:"-.03em",maxWidth:700,margin:"0 auto 16px"}}>
-          Profesjonell<br/>arealberegning
-        </h1>
-        <p style={{fontSize:"clamp(15px, 2vw, 18px)",color:"#64748b",maxWidth:520,lineHeight:1.65,margin:"0 auto 36px"}}>
-          Beregn BRA, BYA, BTA og utnyttelsesgrad etter gjeldende regelverk — alt i ett verktøy. Enkelt, presist og veiledende.
-        </p>
-        <button onClick={onEnter} style={{padding:"14px 40px",background:"#1e293b",color:"#fff",border:"none",borderRadius:10,fontSize:15,fontWeight:600,cursor:"pointer",letterSpacing:"-.01em",boxShadow:"0 2px 8px rgba(30,41,59,.25)",transition:"transform .15s,box-shadow .15s"}}
-          onMouseEnter={e=>{e.target.style.transform="translateY(-1px)";e.target.style.boxShadow="0 4px 16px rgba(30,41,59,.3)";}}
-          onMouseLeave={e=>{e.target.style.transform="";e.target.style.boxShadow="0 2px 8px rgba(30,41,59,.25)";}}>
-          Kom i gang →
-        </button>
-
-        {/* Architectural line decoration */}
-        <div style={{marginTop:48,display:"flex",alignItems:"center",gap:12,color:"#cbd5e1"}}>
-          <div style={{width:40,height:1,background:"#cbd5e1"}}/>
-          <span style={{fontSize:11,letterSpacing:".1em",textTransform:"uppercase"}}>Funksjoner</span>
-          <div style={{width:40,height:1,background:"#cbd5e1"}}/>
+        {/* Line decoration */}
+        <div style={{position:"relative",zIndex:2,marginTop:56,display:"flex",alignItems:"center",gap:14,color:"#94a3b8"}}>
+          <div style={{width:50,height:2,background:"linear-gradient(90deg,transparent,#3b82f6)",borderRadius:2}}/>
+          <span style={{fontSize:11,letterSpacing:".12em",textTransform:"uppercase",color:"#1a56db",fontWeight:600}}>Funksjoner</span>
+          <div style={{width:50,height:2,background:"linear-gradient(90deg,#3b82f6,transparent)",borderRadius:2}}/>
         </div>
       </section>
 
       {/* Features grid */}
-      <section style={{position:"relative",zIndex:1,padding:"0 24px 48px",maxWidth:960,margin:"0 auto",width:"100%"}}>
+      <section style={{padding:"0 24px 56px",maxWidth:980,margin:"0 auto",width:"100%"}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16}}>
           {features.map((f,i)=>(
-            <div key={i} style={{background:"#fff",border:"1px solid #e8ecf0",borderRadius:12,padding:"22px 24px",transition:"border-color .2s,box-shadow .2s"}}
-              onMouseEnter={e=>{e.currentTarget.style.borderColor="#94a3b8";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,.04)";}}
-              onMouseLeave={e=>{e.currentTarget.style.borderColor="#e8ecf0";e.currentTarget.style.boxShadow="none";}}>
-              <div style={{fontSize:20,marginBottom:10,color:"#475569"}}>{f.icon}</div>
-              <div style={{fontSize:14,fontWeight:700,color:"#1e293b",marginBottom:6}}>{f.title}</div>
-              <div style={{fontSize:13,color:"#64748b",lineHeight:1.6}}>{f.desc}</div>
+            <div key={i} style={{background:"#fff",border:"1px solid #d6e0ec",borderRadius:12,padding:"24px 26px",transition:"border-color .2s,box-shadow .2s,transform .2s",borderTop:"3px solid #3b82f6"}}
+              onMouseEnter={e=>{e.currentTarget.style.borderColor="#3b82f6";e.currentTarget.style.boxShadow="0 8px 24px rgba(26,86,219,.1)";e.currentTarget.style.transform="translateY(-3px)";}}
+              onMouseLeave={e=>{e.currentTarget.style.borderColor="#d6e0ec";e.currentTarget.style.boxShadow="none";e.currentTarget.style.transform="";}}>
+              <div style={{width:40,height:40,borderRadius:10,background:"#e8f0fe",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,marginBottom:14,color:"#1a56db"}}>{f.icon}</div>
+              <div style={{fontSize:14,fontWeight:700,color:"#0c2340",marginBottom:6}}>{f.title}</div>
+              <div style={{fontSize:13,color:"#475569",lineHeight:1.65}}>{f.desc}</div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Footer / credit */}
-      <footer style={{position:"relative",zIndex:1,borderTop:"1px solid #e8ecf0",padding:"28px 32px",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12}}>
+      {/* Footer — dark blue */}
+      <footer style={{background:"#0c2340",padding:"28px 40px",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12}}>
         <div>
-          <div style={{fontSize:13,fontWeight:600,color:"#334155"}}>Hamim Ihrari</div>
-          <div style={{fontSize:12,color:"#94a3b8",marginTop:2}}>Student  ·  Fagskolen Oslo  ·  Bygg og anlegg</div>
+          <div style={{fontSize:13,fontWeight:600,color:"#e0ecf7"}}>Hamim Ihrari</div>
+          <div style={{fontSize:12,color:"#6b8db5",marginTop:2}}>Student  ·  Fagskolen Oslo  ·  Bygg og anlegg</div>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:16}}>
-          <a href="mailto:hamimihrari@gmail.com" style={{fontSize:12,color:"#64748b",textDecoration:"none"}}>hamimihrari@gmail.com</a>
-          <span style={{fontSize:11,color:"#cbd5e1"}}>2026</span>
+          <a href="mailto:hamimihrari@gmail.com" style={{fontSize:12,color:"#7ba4cf",textDecoration:"none"}}>hamimihrari@gmail.com</a>
+          <span style={{fontSize:11,color:"#3a5a7e"}}>2026</span>
         </div>
       </footer>
     </div>
@@ -986,29 +993,29 @@ export default function App(){
   const[tempName,setTempName]=useState("");
 
   function SideNav(){return(
-    <div style={{display:"flex",flexDirection:"column",height:"100%",background:W,borderRight:"1px solid "+BOR}}>
-      <div style={{padding:"20px 18px 16px",borderBottom:"1px solid "+BOR}}><div style={{display:"flex",alignItems:"center",gap:10}}><div style={{width:34,height:34,borderRadius:9,background:"linear-gradient(135deg,"+BL+",#1d4ed8)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,fontWeight:800,color:W,flexShrink:0}}>B</div><div style={{fontSize:13,fontWeight:700,color:TX}}>ByggKalk Pro</div></div></div>
+    <div style={{display:"flex",flexDirection:"column",height:"100%",background:SIDE_BG}}>
+      <div style={{padding:"20px 18px 16px",borderBottom:"1px solid #1a3a5c"}}><div style={{display:"flex",alignItems:"center",gap:10}}><div style={{width:34,height:34,borderRadius:8,background:"#3b82f6",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,fontWeight:800,color:"#fff",flexShrink:0}}>B</div><div style={{fontSize:13,fontWeight:700,color:"#e0ecf7"}}>ByggKalk Pro</div></div></div>
 
       {/* Project switcher */}
-      <div style={{padding:"10px 10px 6px",borderBottom:"1px solid "+BOR}}>
-        <div style={{fontSize:10,color:LI,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"2px 10px 6px"}}>Prosjekter</div>
+      <div style={{padding:"10px 10px 6px",borderBottom:"1px solid #1a3a5c"}}>
+        <div style={{fontSize:10,color:"#5a7fa5",fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"2px 10px 6px"}}>Prosjekter</div>
         {projects.map(p=>(
           <div key={p.id} style={{display:"flex",alignItems:"center",gap:4,marginBottom:3}}>
             {editingName===p.id?(
-              <input autoFocus value={tempName} onChange={e=>setTempName(e.target.value)} onBlur={()=>{renameProject(p.id,tempName||"Uten navn");setEditingName(null);}} onKeyDown={e=>{if(e.key==="Enter"){renameProject(p.id,tempName||"Uten navn");setEditingName(null);}}} style={{flex:1,padding:"5px 8px",border:"1px solid "+BL,borderRadius:6,fontSize:12,background:W,color:TX,outline:"none"}}/>
+              <input autoFocus value={tempName} onChange={e=>setTempName(e.target.value)} onBlur={()=>{renameProject(p.id,tempName||"Uten navn");setEditingName(null);}} onKeyDown={e=>{if(e.key==="Enter"){renameProject(p.id,tempName||"Uten navn");setEditingName(null);}}} style={{flex:1,padding:"5px 8px",border:"1px solid #3b82f6",borderRadius:6,fontSize:12,background:"#0f2b4c",color:"#e0ecf7",outline:"none"}}/>
             ):(
-              <button onClick={()=>switchProject(p.id)} onDoubleClick={()=>{setEditingName(p.id);setTempName(p.name);}} style={{flex:1,padding:"6px 10px",borderRadius:7,border:p.id===activeId?"1px solid "+BL:"1px solid transparent",background:p.id===activeId?BLL:"transparent",color:p.id===activeId?BL:MU,fontSize:12,cursor:"pointer",textAlign:"left",fontWeight:p.id===activeId?600:400,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</button>
+              <button onClick={()=>switchProject(p.id)} onDoubleClick={()=>{setEditingName(p.id);setTempName(p.name);}} style={{flex:1,padding:"6px 10px",borderRadius:7,border:p.id===activeId?"1px solid #3b82f6":"1px solid transparent",background:p.id===activeId?"rgba(59,130,246,.15)":"transparent",color:p.id===activeId?"#7bb8f5":"#7ba4cf",fontSize:12,cursor:"pointer",textAlign:"left",fontWeight:p.id===activeId?600:400,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</button>
             )}
-            {projects.length>1&&<button onClick={()=>deleteProject(p.id)} style={{background:"none",border:"none",color:LI,cursor:"pointer",fontSize:14,padding:"2px 4px",flexShrink:0}} title="Slett">{"×"}</button>}
+            {projects.length>1&&<button onClick={()=>deleteProject(p.id)} style={{background:"none",border:"none",color:"#3a5a7e",cursor:"pointer",fontSize:14,padding:"2px 4px",flexShrink:0}} title="Slett">{"×"}</button>}
           </div>
         ))}
-        <button onClick={addProject} style={{width:"100%",padding:"6px",background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:6,color:GR,fontSize:11,cursor:"pointer",fontWeight:500,marginTop:4}}>+ Nytt prosjekt</button>
+        <button onClick={addProject} style={{width:"100%",padding:"6px",background:"rgba(16,185,129,.1)",border:"1px solid rgba(16,185,129,.25)",borderRadius:6,color:"#34d399",fontSize:11,cursor:"pointer",fontWeight:500,marginTop:4}}>+ Nytt prosjekt</button>
       </div>
 
-      <nav style={{flex:1,padding:"12px 10px",overflowY:"auto"}}><div style={{fontSize:10,color:LI,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"4px 10px 8px"}}>Meny</div>{NAV.map(({id,label})=>{const active=tab===id;return<button key={id} onClick={()=>go(id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:9,border:"none",cursor:"pointer",marginBottom:2,background:active?BLL:"transparent",color:active?BL:MU,fontWeight:active?600:400,fontSize:13,textAlign:"left"}}>{label}{active&&<div style={{marginLeft:"auto",width:6,height:6,borderRadius:"50%",background:BL}}/>}</button>;})}</nav>
-      <div style={{padding:"14px 16px",borderTop:"1px solid "+BOR}}>
-        <div style={{fontSize:10,color:LI}}>NS 3940:2023 · TEK17</div>
-        <div style={{fontSize:9,color:LI,marginTop:4}}>Laget av Hamim Ihrari · Fagskolen Oslo</div>
+      <nav style={{flex:1,padding:"12px 10px",overflowY:"auto"}}><div style={{fontSize:10,color:"#5a7fa5",fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"4px 10px 8px"}}>Meny</div>{NAV.map(({id,label})=>{const active=tab===id;return<button key={id} onClick={()=>go(id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:9,border:"none",cursor:"pointer",marginBottom:2,background:active?"rgba(59,130,246,.15)":"transparent",color:active?"#7bb8f5":"#7ba4cf",fontWeight:active?600:400,fontSize:13,textAlign:"left"}}>{label}{active&&<div style={{marginLeft:"auto",width:6,height:6,borderRadius:"50%",background:"#3b82f6"}}/>}</button>;})}</nav>
+      <div style={{padding:"14px 16px",borderTop:"1px solid #1a3a5c"}}>
+        <div style={{fontSize:10,color:"#3a5a7e"}}>NS 3940:2023 · TEK17</div>
+        <div style={{fontSize:9,color:"#2a4a6e",marginTop:4}}>Laget av Hamim Ihrari · Fagskolen Oslo</div>
       </div>
     </div>
   );}
@@ -1017,21 +1024,21 @@ export default function App(){
 
   return(
     <div style={{display:"flex",fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",background:BG,minHeight:"100vh"}}>
-      <style>{"*{box-sizing:border-box;margin:0;padding:0;}input:focus,select:focus{outline:none;border-color:"+BL+"!important;}input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}input[type=number]{-moz-appearance:textfield;}::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#e5e7eb;border-radius:4px;}@media(max-width:860px){.deskside{display:none!important;}.hamBtn{display:flex!important;}.topbadges{display:none!important;}}"}</style>
-      <div className="deskside" style={{width:220,flexShrink:0,height:"100vh",position:"sticky",top:0}}><SideNav/></div>
-      {mob&&<div style={{position:"fixed",inset:0,zIndex:50,display:"flex"}}><div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.3)"}} onClick={()=>setMob(false)}/><div style={{position:"relative",zIndex:1,width:220,height:"100vh"}}><SideNav/></div></div>}
+      <style>{"*{box-sizing:border-box;margin:0;padding:0;}input:focus,select:focus{outline:none;border-color:"+BL+"!important;}input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}input[type=number]{-moz-appearance:textfield;}::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#c5d5e8;border-radius:4px;}@media(max-width:860px){.deskside{display:none!important;}.hamBtn{display:flex!important;}.topbadges{display:none!important;}}"}</style>
+      <div className="deskside" style={{width:230,flexShrink:0,height:"100vh",position:"sticky",top:0}}><SideNav/></div>
+      {mob&&<div style={{position:"fixed",inset:0,zIndex:50,display:"flex"}}><div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.4)"}} onClick={()=>setMob(false)}/><div style={{position:"relative",zIndex:1,width:230,height:"100vh"}}><SideNav/></div></div>}
       <div style={{flex:1,display:"flex",flexDirection:"column",minWidth:0}}>
-        <div style={{background:W,borderBottom:"1px solid "+BOR,padding:"13px 22px",display:"flex",alignItems:"center",gap:14,position:"sticky",top:0,zIndex:10,boxShadow:"0 1px 2px rgba(0,0,0,0.04)"}}>
-          <button className="hamBtn" onClick={()=>setMob(!mob)} style={{display:"none",background:"none",border:"none",cursor:"pointer",color:MU,padding:4,fontSize:20}}>{"☰"}</button>
-          <div style={{fontSize:16,fontWeight:700,color:TX,flexShrink:0}}>{NAV.find(n=>n.id===tab)?.label}</div>
-          <div style={{fontSize:12,color:LI,marginLeft:4}}>{proj.name}</div>
+        <div style={{background:"#0c2340",padding:"0 22px",height:52,display:"flex",alignItems:"center",gap:14,position:"sticky",top:0,zIndex:10,boxShadow:"0 2px 8px rgba(12,35,64,0.15)"}}>
+          <button className="hamBtn" onClick={()=>setMob(!mob)} style={{display:"none",background:"none",border:"none",cursor:"pointer",color:"#7ba4cf",padding:4,fontSize:20}}>{"☰"}</button>
+          <div style={{fontSize:15,fontWeight:700,color:"#fff",flexShrink:0}}>{NAV.find(n=>n.id===tab)?.label}</div>
+          <div style={{fontSize:12,color:"#5a8ab8",marginLeft:4}}>{proj.name}</div>
           <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8}}>
-            <div className="topbadges" style={{display:"flex",gap:6}}>{totBRA>0&&<Badge label={"BRA "+totBRA.toFixed(1)} col={BL}/>}{totBTA>0&&<Badge label={"BTA "+totBTA.toFixed(1)} col={PU}/>}{totalBYA>0&&<Badge label={"BYA "+totalBYA.toFixed(1)} col={AM}/>}{ugrad!==null&&<Badge label={"U "+ugrad.toFixed(1)+"%"} col={ugCol}/>}</div>
-            <div style={{width:32,height:32,borderRadius:"50%",background:"linear-gradient(135deg,"+BL+","+PU+")",display:"flex",alignItems:"center",justifyContent:"center",color:W,fontSize:13,fontWeight:700,flexShrink:0}}>B</div>
+            <div className="topbadges" style={{display:"flex",gap:6}}>{totBRA>0&&<Badge label={"BRA "+totBRA.toFixed(1)} col={"#60a5fa"}/>}{totBTA>0&&<Badge label={"BTA "+totBTA.toFixed(1)} col={"#a78bfa"}/>}{totalBYA>0&&<Badge label={"BYA "+totalBYA.toFixed(1)} col={"#fbbf24"}/>}{ugrad!==null&&<Badge label={"U "+ugrad.toFixed(1)+"%"} col={ugCol}/>}</div>
+            <div style={{width:34,height:34,borderRadius:8,background:"#3b82f6",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:13,fontWeight:700,flexShrink:0}}>B</div>
           </div>
         </div>
         <main style={{flex:1,padding:isMobile?"16px":"24px",overflowY:"auto"}}>{renderPage()}</main>
-        <div style={{padding:"10px 22px",borderTop:"1px solid "+BOR,background:W,fontSize:11,color:LI,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:4}}><span>ByggKalk Pro · NS 3940:2023 · TEK17 · Hamim Ihrari, Fagskolen Oslo</span><span>Data lagres lokalt i nettleseren</span></div>
+        <div style={{padding:"10px 22px",borderTop:"1px solid "+BOR,background:"#0c2340",fontSize:11,color:"#5a7fa5",display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:4}}><span>ByggKalk Pro · NS 3940:2023 · TEK17 · Hamim Ihrari, Fagskolen Oslo</span><span>Data lagres lokalt i nettleseren</span></div>
       </div>
     </div>
   );
