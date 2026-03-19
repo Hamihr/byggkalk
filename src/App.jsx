@@ -39,8 +39,8 @@ const REGLER = [
   {id:23,kat:"TEK17",tittel:"Gesims- og monehøyde",tekst:"Gesimshøyde: hoyde til skjaeringen mellom yttervegg og takflate, malt fra planert terrengs gjennomsnittsniva. Monehøyde: hoyde til skjaeringen mellom to skra takflater. Uten reguleringsplan: maks gesims 8 m, maks mone 9 m. Avstand til nabogrense = halvparten av gesimshøyde, min 4 m.",farge:"#6366f1"},
   {id:24,kat:"TEK17",tittel:"NS 3940:2012 vs 2023",tekst:"TEK17 refererer fortsatt til NS 3940:2012 for byggesaker og prosjektering. NS 3940:2023 gjelder for salg, taksering og markedsforing fra 1. januar 2024. Ved beregning av grad av utnytting brukes den forskriften og NS-versjonen som gjaldt da arealplanen ble godkjent.",farge:"#6366f1"},
   {id:25,kat:"BRA-i",tittel:"Kjeller og loft",tekst:"Kjeller og loft er maleverdig dersom fri hoyde er minst 1,90 m og bredden er minst 0,60 m. Arealet males fra der hoydekravet er oppfylt. Uinnredet loft og kald kjeller regnes normalt som sekundaerareal. Innredet kjellerstue eller loftstue med takhøyde over 2,4 m regnes som rom for varig opphold.",farge:"#3b82f6"},
-  {id:26,kat:"TEK17",tittel:"Klimagassregnskap",tekst:"TEK17 \u00A7 17-1 krever klimagassregnskap for boligblokker og yrkesbygg fra 1. juli 2022 (NS 3720:2018). Sm\u00E5hus er forel\u00F8pig unntatt. Regnskapet skal inkludere modulene A1\u2013A3, A4, B2 og B4 med 50 \u00E5rs beregningsperiode. Nye grenseverdier per m\u00B2 BTA er under innf\u00F8ring.",farge:"#059669"},
-  {id:27,kat:"TEK17",tittel:"DK-grenseverdi for klimagass",tekst:"Danmark innf\u00F8rte i 2023 en grenseverdi p\u00E5 12 kg CO\u2082e/m\u00B2/\u00E5r for bygg over 1000 m\u00B2. Denne grensen inkluderer b\u00E5de materialutslipp og energibruk i drift. Norge forventes \u00E5 innf\u00F8re tilsvarende krav. Estimater for kun materialer (A1\u2013A3) er vesentlig lavere enn denne grensen.",farge:"#059669"},
+  {id:26,kat:"TEK17",tittel:"Klimagassregnskap",tekst:"TEK17 § 17-1 krever klimagassregnskap for boligblokker og yrkesbygg fra 1. juli 2022 (NS 3720:2018). Småhus er foreløpig unntatt. Regnskapet skal inkludere modulene A1–A3, A4, B2 og B4 med 50 års beregningsperiode. Nye grenseverdier per m² BTA er under innføring.",farge:"#059669"},
+  {id:27,kat:"TEK17",tittel:"DK-grenseverdi for klimagass",tekst:"Danmark innførte i 2023 en grenseverdi på 12 kg CO₂e/m²/år for bygg over 1000 m². Denne grensen inkluderer både materialutslipp og energibruk i drift. Norge forventes å innføre tilsvarende krav. Estimater for kun materialer (A1–A3) er vesentlig lavere enn denne grensen.",farge:"#059669"},
 ];
 
 const pf=v=>{if(typeof v==="number")return v||0;if(!v||typeof v!=="string")return 0;return parseFloat(v.replace(",","."))||0;};
@@ -102,7 +102,7 @@ const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,types,co
         {showHeight&&<div><div style={{fontSize:10,color:(hWarn24||hWarn22)?AM:hLow?RE:LI,marginBottom:3,fontWeight:600}}>H (m)</div><input type="text" inputMode="decimal" value={ht} onChange={e=>setHt(e.target.value)} onBlur={commit} placeholder="2.4" style={{...iStyle,borderColor:(hWarn24||hWarn22)?AM:hLow?RE:BOR}}/></div>}
       </div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <span style={{fontSize:12,color:MU}}>Netto: <b style={{color:netto>0?col:LI}}>{netto?netto.toFixed(2):"--"} m{"\u00B2"}</b></span>
+        <span style={{fontSize:12,color:MU}}>Netto: <b style={{color:netto>0?col:LI}}>{netto?netto.toFixed(2):"--"} m{"²"}</b></span>
         {hWarn24&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,4 m for varig opphold</span>}
         {hWarn22&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,2 m for {tp.toLowerCase()}</span>}
         {hLow&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Ikke maleverdig (under 1,9 m)</span>}
@@ -139,7 +139,7 @@ const BYARowMobile=memo(function BYARowMobile({id,type:iT,l:iL,b:iB,v:iV,onCommi
       <div><div style={{fontSize:10,color:LI,marginBottom:3,fontWeight:600}}>B (m)</div><input type="text" inputMode="decimal" value={b} onChange={e=>setB(e.target.value)} onBlur={commit} placeholder="0.00" style={iStyle}/></div>
       <div><div style={{fontSize:10,color:LI,marginBottom:3,fontWeight:600}}>Vegg (m)</div><input type="text" inputMode="decimal" value={v} onChange={e=>setV(e.target.value)} onBlur={commit} placeholder="0.00" style={iStyle}/></div>
     </div>
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:12,color:MU}}>BYA: <b style={{color:bya>0?AM:LI}}>{bya?bya.toFixed(2):"--"} m{"\u00B2"}</b></span>{f<1&&bya>0&&<span style={{fontSize:11,color:LI}}>50%-regel</span>}</div>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:12,color:MU}}>BYA: <b style={{color:bya>0?AM:LI}}>{bya?bya.toFixed(2):"--"} m{"²"}</b></span>{f<1&&bya>0&&<span style={{fontSize:11,color:LI}}>50%-regel</span>}</div>
   </div>);
 });
 
@@ -179,7 +179,7 @@ const RoomTable=memo(function RoomTable({rows,onCommit,onDelete,onAdd,types,col,
           <span style={{fontSize:13,fontWeight:700,color:TX}}>{label}</span>
           {hWarns>0&&<Badge label={hWarns+" takhøyde"} col={AM}/>}
         </div>
-        <span style={{fontSize:12,color:LI}}>Netto <b style={{color:col}}>{sumN.toFixed(2)}</b> m{"\u00B2"}</span>
+        <span style={{fontSize:12,color:LI}}>Netto <b style={{color:col}}>{sumN.toFixed(2)}</b> m{"²"}</span>
       </div>
       {rows.length===0?(
         <div style={{textAlign:"center",padding:"28px",color:LI,fontSize:13}}><div style={{marginBottom:10}}>Ingen rom lagt til.</div><Btn label="+ Legg til rom" onClick={onAdd} small/></div>
@@ -191,7 +191,7 @@ const RoomTable=memo(function RoomTable({rows,onCommit,onDelete,onAdd,types,col,
             <div key={floor}>
               <div style={{padding:"8px 14px",background:"#f0f4ff",borderBottom:"1px solid "+BOR,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <span style={{fontSize:12,fontWeight:700,color:BL}}>{floor}</span>
-                <span style={{fontSize:11,color:MU}}>{floorSum(fRows).toFixed(2)} m{"\u00B2"}</span>
+                <span style={{fontSize:11,color:MU}}>{floorSum(fRows).toFixed(2)} m{"²"}</span>
               </div>
               {fRows.map(renderRow)}
             </div>
@@ -209,10 +209,10 @@ const BYATable=memo(function BYATable({rows,onCommit,onDelete,onAdd,isMobile}){
   return(<div style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",overflow:"hidden",marginBottom:14}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"13px 18px",borderBottom:"1px solid "+BOR,background:"#fafbfc"}}>
       <div style={{display:"flex",alignItems:"center",gap:8}}><div style={{width:10,height:10,borderRadius:"50%",background:AM}}/><span style={{fontSize:13,fontWeight:700,color:TX}}>Bygningsdeler</span></div>
-      <span style={{fontSize:12,color:LI}}>BYA: <b style={{color:AM}}>{tot.toFixed(2)} m{"\u00B2"}</b></span>
+      <span style={{fontSize:12,color:LI}}>BYA: <b style={{color:AM}}>{tot.toFixed(2)} m{"²"}</b></span>
     </div>
     {rows.length===0?(<div style={{textAlign:"center",padding:"28px",color:LI,fontSize:13}}><div style={{marginBottom:10}}>Ingen bygningsdeler.</div><Btn label="+ Legg til" onClick={onAdd} small/></div>):(<div>
-      {!isMobile&&<div style={{display:"grid",gridTemplateColumns:"155px 1fr 1fr 80px 70px 80px 28px",gap:5,padding:"6px 14px",background:"#f7f9fb",borderBottom:"1px solid "+BOR}}>{["Type","L (m)","B (m)","Vegg (m)","Netto","BYA m\u00B2",""].map((h,i)=><div key={i} style={{fontSize:10,color:LI,fontWeight:700,textTransform:"uppercase"}}>{h}</div>)}</div>}
+      {!isMobile&&<div style={{display:"grid",gridTemplateColumns:"155px 1fr 1fr 80px 70px 80px 28px",gap:5,padding:"6px 14px",background:"#f7f9fb",borderBottom:"1px solid "+BOR}}>{["Type","L (m)","B (m)","Vegg (m)","Netto","BYA m²",""].map((h,i)=><div key={i} style={{fontSize:10,color:LI,fontWeight:700,textTransform:"uppercase"}}>{h}</div>)}</div>}
       {rows.map(r=>isMobile?<BYARowMobile key={r.id} id={r.id} type={r.type} l={r.l} b={r.b} v={r.v} onCommit={onCommit} onDelete={onDelete} canDelete={rows.length>1}/>:<BYARowDesktop key={r.id} id={r.id} type={r.type} l={r.l} b={r.b} v={r.v} onCommit={onCommit} onDelete={onDelete} canDelete={rows.length>1}/>)}
       <div style={{padding:"9px 14px"}}><button onClick={onAdd} style={{padding:"6px 14px",background:"none",border:"1px dashed "+AM+"60",borderRadius:6,fontSize:12,color:AM,cursor:"pointer",fontWeight:500}}>+ Legg til</button></div>
     </div>)}
@@ -249,7 +249,7 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
     </div>
 
     <div style={{padding:"12px 16px",background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:10,fontSize:12,color:"#065f46",lineHeight:1.7,marginBottom:16}}>
-      Denne kalkulatoren gir et veiledende overslag basert p\u00E5 bygningstype \u2014 ikke et fullstendig klimagassregnskap etter NS 3720. Verdiene dekker kun materialutslipp (A1\u2013A3). Danmarks grenseverdi p\u00E5 12 kg inkluderer b\u00E5de materialer og energi i drift.
+      Denne kalkulatoren gir et veiledende overslag basert på bygningstype — ikke et fullstendig klimagassregnskap etter NS 3720. Verdiene dekker kun materialutslipp (A1–A3). Danmarks grenseverdi på 12 kg inkluderer både materialer og energi i drift.
     </div>
 
     <Card style={{marginBottom:16}}>
@@ -260,12 +260,12 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
           <select value={klimaType} onChange={e=>setKlimaType(e.target.value)} style={{padding:"10px 14px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",cursor:"pointer",fontWeight:500}}>
             {BYGG_TYPER.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}
           </select>
-          <div style={{fontSize:11,color:LI,marginTop:6}}>Referanse: {valgt.co2} kg CO\u2082e per m\u00B2 BTA</div>
+          <div style={{fontSize:11,color:LI,marginTop:6}}>Referanse: {valgt.co2} kg CO₂e per m² BTA</div>
         </div>
         <div>
           <div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:600}}>Bruttoareal (BTA)</div>
           <div style={{padding:"12px 16px",background:"#f5f3ff",borderRadius:8,border:"1px solid #c4b5fd"}}>
-            <div style={{fontSize:24,fontWeight:800,color:PU}}>{totBTA>0?totBTA.toFixed(1):"0"} <span style={{fontSize:13,fontWeight:400,color:LI}}>m\u00B2</span></div>
+            <div style={{fontSize:24,fontWeight:800,color:PU}}>{totBTA>0?totBTA.toFixed(1):"0"} <span style={{fontSize:13,fontWeight:400,color:LI}}>m²</span></div>
           </div>
           <div style={{fontSize:11,color:LI,marginTop:6}}>Hentes fra BRA-kalkulatoren.</div>
         </div>
@@ -277,9 +277,9 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
         <div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Resultat</div>
         <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr 1fr":"1fr 1fr 1fr 1fr",gap:12,marginBottom:16}}>
           {[
-            {tittel:"Totalt",verdi:(totalCO2/1000).toFixed(1),enhet:"tonn CO\u2082e"},
-            {tittel:"Per m\u00B2 BTA",verdi:valgt.co2.toFixed(1),enhet:"kg CO\u2082e"},
-            {tittel:"Per \u00E5r (50 \u00E5r)",verdi:perAr.toFixed(2),enhet:"kg (kun materialer)"},
+            {tittel:"Totalt",verdi:(totalCO2/1000).toFixed(1),enhet:"tonn CO₂e"},
+            {tittel:"Per m² BTA",verdi:valgt.co2.toFixed(1),enhet:"kg CO₂e"},
+            {tittel:"Per år (50 år)",verdi:perAr.toFixed(2),enhet:"kg (kun materialer)"},
             {tittel:"DK-grense",verdi:underDK?"Under":"Over",enhet:"12 kg (mat.+energi)"},
           ].map(k=>{const isLast=k.tittel==="DK-grense";return<div key={k.tittel} style={{padding:14,background:isLast?(underDK?"#f0fdf4":"#fef2f2"):"#f0fdf4",borderRadius:10,textAlign:"center"}}>
             <div style={{fontSize:10,color:isLast?(underDK?GR:RE):GR,fontWeight:600,textTransform:"uppercase",letterSpacing:".04em",marginBottom:4}}>{k.tittel}</div>
@@ -287,7 +287,7 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
             <div style={{fontSize:11,color:MU,marginTop:2}}>{k.enhet}</div>
           </div>;})}
         </div>
-        <div style={{padding:"8px 12px",background:"#fffbeb",borderRadius:8,border:"1px solid #fde68a",fontSize:11,color:"#92400e",marginBottom:12}}>DK-grensen p\u00E5 12 kg/m\u00B2/\u00E5r inkluderer b\u00E5de materialer og energibruk i drift. V\u00E5rt estimat viser kun materialdelen, s\u00E5 tallet er vesentlig lavere.</div>
+        <div style={{padding:"8px 12px",background:"#fffbeb",borderRadius:8,border:"1px solid #fde68a",fontSize:11,color:"#92400e",marginBottom:12}}>DK-grensen på 12 kg/m²/år inkluderer både materialer og energibruk i drift. Vårt estimat viser kun materialdelen, så tallet er vesentlig lavere.</div>
         <div style={{marginBottom:6,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0</span><span style={{color:AM}}>DK-grense: 12</span><span>20 kg</span></div>
         <div style={{background:"#f0f2f5",borderRadius:20,height:14,position:"relative",overflow:"hidden"}}>
           <div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(valgt.co2/20*100,100)+"%",background:underDK?GR:RE,borderRadius:20,transition:"width .5s"}}/>
@@ -311,24 +311,24 @@ const PageKlima=memo(function PageKlima({totBTA,isMobile,klimaType,setKlimaType}
       {/* Regelverkskort */}
       <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:12}}>
         <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid #059669"}}>
-          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Krav i TEK17 \u00A7 17-1</div>
-          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Klimagassregnskap kreves for boligblokker og yrkesbygg. Sm\u00E5hus er forel\u00F8pig unntatt.</div>
+          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Krav i TEK17 § 17-1</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Klimagassregnskap kreves for boligblokker og yrkesbygg. Småhus er foreløpig unntatt.</div>
         </div>
         <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid #059669"}}>
-          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Moduler som inng\u00E5r</div>
-          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Omfatter produksjon, transport, vedlikehold og utskifting, basert p\u00E5 NS 3720 med 50 \u00E5rs periode.</div>
+          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Moduler som inngår</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Omfatter produksjon, transport, vedlikehold og utskifting, basert på NS 3720 med 50 års periode.</div>
         </div>
         <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid "+AM}}>
           <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Grenseverdier</div>
-          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Danmark har innf\u00F8rt 12 kg CO\u2082e/m\u00B2/\u00E5r. Tilsvarende krav forventes i Norge.</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Danmark har innført 12 kg CO₂e/m²/år. Tilsvarende krav forventes i Norge.</div>
         </div>
         <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"16px 18px",borderLeft:"3px solid "+RE}}>
           <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:6}}>Viktig forbehold</div>
-          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Kun forenklet estimat for modul A1\u2013A3. Fullstendig regnskap krever EPD-data og mengdeberegninger.</div>
+          <div style={{fontSize:12,color:MU,lineHeight:1.7}}>Kun forenklet estimat for modul A1–A3. Fullstendig regnskap krever EPD-data og mengdeberegninger.</div>
         </div>
       </div>
     </>):(
-      <Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:TX,marginBottom:6}}>Ingen BTA beregnet</div><div style={{fontSize:13,color:MU}}>Legg inn rom i BRA-kalkulatoren for \u00E5 beregne klimagassutslipp.</div></div></Card>
+      <Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:TX,marginBottom:6}}>Ingen BTA beregnet</div><div style={{fontSize:13,color:MU}}>Legg inn rom i BRA-kalkulatoren for å beregne klimagassutslipp.</div></div></Card>
     )}
   </div>);
 });
@@ -342,7 +342,7 @@ const PageRegler=memo(function PageRegler(){
 
 const PageDash=memo(function PageDash({totBRA,totBTA,totBYA,ugrad,ugCol,ugOk,onGo}){
   const sc=[{id:"bra",label:"BRA Kalkulator",sub:"Beregn bruksareal",col:BL},{id:"bya",label:"BYA Kalkulator",sub:"Beregn bebygd areal",col:AM},{id:"ugrad",label:"U-grad",sub:"Kontroller utnyttelsesgrad",col:GR},{id:"klima",label:"Klimagass (beta)",sub:"Forenklet utslippsindikator",col:"#059669"},{id:"regler",label:"Regelverk",sub:"TEK17 og NS 3940",col:"#0891b2"},{id:"rapport",label:"Last ned rapport",sub:"Generer PDF-rapport",col:PU}];
-  return(<div><div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:4}}>Dashboard</div><div style={{fontSize:13,color:MU}}>Oversikt over dine beregninger og verktoy.</div></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:14,marginBottom:24}}><KPI label="Total BRA" value={totBRA>0?totBRA.toFixed(1)+" m\u00B2":"--"} sub="Netto bruksareal"/><KPI label="Total BYA" value={totBYA>0?totBYA.toFixed(1)+" m\u00B2":"--"} sub="Bebygd areal"/><KPI label="U-grad" value={ugrad!==null?ugrad.toFixed(1)+"%":"--"} sub={ugOk===true?"Innenfor plan":ugOk===false?"Overskrider plan":"Ikke beregnet"}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:14}}>{sc.map(s=><div key={s.id} onClick={()=>onGo(s.id)} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.1)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.05)"}><div style={{width:40,height:40,borderRadius:10,background:s.col+"18",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><div style={{width:16,height:16,borderRadius:4,background:s.col}}/></div><div><div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:2}}>{s.label}</div><div style={{fontSize:12,color:MU}}>{s.sub}</div></div><div style={{marginLeft:"auto",color:LI,fontSize:18}}>{"→"}</div></div>)}</div></div>);
+  return(<div><div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:4}}>Dashboard</div><div style={{fontSize:13,color:MU}}>Oversikt over dine beregninger og verktoy.</div></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:14,marginBottom:24}}><KPI label="Total BRA" value={totBRA>0?totBRA.toFixed(1)+" m²":"--"} sub="Netto bruksareal"/><KPI label="Total BYA" value={totBYA>0?totBYA.toFixed(1)+" m²":"--"} sub="Bebygd areal"/><KPI label="U-grad" value={ugrad!==null?ugrad.toFixed(1)+"%":"--"} sub={ugOk===true?"Innenfor plan":ugOk===false?"Overskrider plan":"Ikke beregnet"}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:14}}>{sc.map(s=><div key={s.id} onClick={()=>onGo(s.id)} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.1)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.05)"}><div style={{width:40,height:40,borderRadius:10,background:s.col+"18",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><div style={{width:16,height:16,borderRadius:4,background:s.col}}/></div><div><div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:2}}>{s.label}</div><div style={{fontSize:12,color:MU}}>{s.sub}</div></div><div style={{marginLeft:"auto",color:LI,fontSize:18}}>{"→"}</div></div>)}</div></div>);
 });
 
 const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,totTBA,commitRI,commitRB,commitRE,commitKL,commitTBA,deleteRI,deleteRB,deleteRE,deleteKL,deleteTBA,addRI,addRB,addRE,addKL,addTBA,onGo,isMobile}){
@@ -353,11 +353,11 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
 
   return(<div>
     <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>BRA — Bruksareal</div><div style={{fontSize:13,color:MU}}>Lengde x bredde per rom. Velg etasje per rom i BRA-i.</div></div><Btn label="Neste: BYA" onClick={()=>onGo("bya")} primary small/></div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BRA" value={totBRA.toFixed(2)+" m\u00B2"} sub="netto"/><KPI label="BRA-i" value={totBRAi.toFixed(2)+" m\u00B2"} sub="internt"/><KPI label="BRA-b" value={totBRAb.toFixed(2)+" m\u00B2"} sub="balkong"/><KPI label="BRA-e" value={totBRAe.toFixed(2)+" m\u00B2"} sub="eksternt"/><KPI label="Kjeller/Loft" value={totKL>0?totKL.toFixed(2)+" m\u00B2":"--"} sub="maleverdig"/><KPI label="TBA" value={totTBA>0?totTBA.toFixed(2)+" m\u00B2":"--"} sub="ikke i BRA"/></div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BRA" value={totBRA.toFixed(2)+" m²"} sub="netto"/><KPI label="BRA-i" value={totBRAi.toFixed(2)+" m²"} sub="internt"/><KPI label="BRA-b" value={totBRAb.toFixed(2)+" m²"} sub="balkong"/><KPI label="BRA-e" value={totBRAe.toFixed(2)+" m²"} sub="eksternt"/><KPI label="Kjeller/Loft" value={totKL>0?totKL.toFixed(2)+" m²":"--"} sub="maleverdig"/><KPI label="TBA" value={totTBA>0?totTBA.toFixed(2)+" m²":"--"} sub="ikke i BRA"/></div>
 
     {hasFloors&&<div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"14px 18px",marginBottom:14,boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
       <div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:10}}>BRA-i per etasje</div>
-      <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{Object.entries(floorSums).map(([floor,sum])=><div key={floor} style={{padding:"8px 14px",background:BLL,borderRadius:8,border:"1px solid #bfdbfe"}}><div style={{fontSize:10,color:BL,fontWeight:600,marginBottom:2}}>{floor}</div><div style={{fontSize:16,fontWeight:800,color:TX}}>{sum.toFixed(2)} <span style={{fontSize:11,color:LI}}>m{"\u00B2"}</span></div></div>)}</div>
+      <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{Object.entries(floorSums).map(([floor,sum])=><div key={floor} style={{padding:"8px 14px",background:BLL,borderRadius:8,border:"1px solid #bfdbfe"}}><div style={{fontSize:10,color:BL,fontWeight:600,marginBottom:2}}>{floor}</div><div style={{fontSize:16,fontWeight:800,color:TX}}>{sum.toFixed(2)} <span style={{fontSize:11,color:LI}}>m{"²"}</span></div></div>)}</div>
     </div>}
 
     {hWarns>0&&<div style={{padding:"12px 16px",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:10,marginBottom:14,display:"flex",alignItems:"center",gap:10}}><span style={{fontSize:18}}>{"⚠"}</span><div><div style={{fontSize:13,fontWeight:600,color:"#92400e"}}>{hWarns} rom med takhøyde under 2,4 m (TEK17)</div><div style={{fontSize:12,color:"#a16207"}}>Rom for varig opphold krever minst 2,4 m takhøyde.</div></div></div>}
@@ -366,15 +366,15 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
     <RoomTable rows={rE} onCommit={commitRE} onDelete={deleteRE} onAdd={addRE} types={ROM_E} col={PU} label="BRA-e" showHeight={true} isMobile={isMobile}/>
     {/* Kjeller/Loft section */}
     <div style={{padding:"10px 14px",background:"#eef2ff",border:"1px solid #c7d2fe",borderRadius:8,marginBottom:8,fontSize:12,color:"#4338ca",lineHeight:1.5}}>
-      <b>Kjeller og Loft</b> — Maleverdig areal krever fri hoyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"\u00B2"}</b>
+      <b>Kjeller og Loft</b> — Maleverdig areal krever fri hoyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"²"}</b>
     </div>
     <RoomTable rows={kl} onCommit={commitKL} onDelete={deleteKL} onAdd={addKL} types={ROM_KL} col={"#6366f1"} label="Kjeller/Loft" showHeight={true} isMobile={isMobile}/>
     {/* TBA section */}
     <RoomTable rows={tba} onCommit={commitTBA} onDelete={deleteTBA} onAdd={addTBA} types={ROM_TBA} col="#0891b2" label="TBA (telles IKKE i BRA)" isMobile={isMobile}/>
-    {totTBA>0&&<div style={{padding:"10px 14px",background:"#ecfeff",border:"1px solid #a5f3fc",borderRadius:8,fontSize:12,color:"#155e75",marginBottom:14}}>TBA {totTBA.toFixed(2)} m{"\u00B2"} — oppgis separat, inngaar ikke i BRA.</div>}
+    {totTBA>0&&<div style={{padding:"10px 14px",background:"#ecfeff",border:"1px solid #a5f3fc",borderRadius:8,fontSize:12,color:"#155e75",marginBottom:14}}>TBA {totTBA.toFixed(2)} m{"²"} — oppgis separat, inngaar ikke i BRA.</div>}
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
-      <div style={{background:BLL,border:"1px solid #bfdbfe",borderRadius:12,padding:"18px 22px"}}><div style={{fontSize:10,color:BL,textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BRA (netto)</div><div style={{fontSize:28,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totBRA.toFixed(2)} <span style={{fontSize:13,fontWeight:400,color:LI}}>m{"\u00B2"}</span></div></div>
-      <div style={{background:"#f5f3ff",border:"1px solid #c4b5fd",borderRadius:12,padding:"18px 22px"}}><div style={{fontSize:10,color:PU,textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BTA (brutto)</div><div style={{fontSize:28,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totBTA.toFixed(2)} <span style={{fontSize:13,fontWeight:400,color:LI}}>m{"\u00B2"}</span></div><div style={{fontSize:11,color:MU,marginTop:4}}>KVA (veggareal): {totKVA.toFixed(2)} m{"\u00B2"}</div></div>
+      <div style={{background:BLL,border:"1px solid #bfdbfe",borderRadius:12,padding:"18px 22px"}}><div style={{fontSize:10,color:BL,textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BRA (netto)</div><div style={{fontSize:28,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totBRA.toFixed(2)} <span style={{fontSize:13,fontWeight:400,color:LI}}>m{"²"}</span></div></div>
+      <div style={{background:"#f5f3ff",border:"1px solid #c4b5fd",borderRadius:12,padding:"18px 22px"}}><div style={{fontSize:10,color:PU,textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BTA (brutto)</div><div style={{fontSize:28,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totBTA.toFixed(2)} <span style={{fontSize:13,fontWeight:400,color:LI}}>m{"²"}</span></div><div style={{fontSize:11,color:MU,marginTop:4}}>KVA (veggareal): {totKVA.toFixed(2)} m{"²"}</div></div>
     </div>
     <div style={{display:"flex",justifyContent:"flex-end"}}><Btn label="Neste: BYA" onClick={()=>onGo("bya")} primary small/></div>
     <div style={{padding:"10px 14px",background:"#f8fafc",border:"1px solid "+BOR,borderRadius:8,fontSize:11,color:MU,marginTop:14,lineHeight:1.6}}>TEK17 refererer til NS 3940:2012 for byggesaker. NS 3940:2023 gjelder for salg/taksering fra 01.01.2024.</div>
@@ -386,15 +386,15 @@ const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA
   const parkBYA=pf(parkering)*PARK_M2;
   const totalBYA=totBYA+parkBYA;
   return(<div>
-    <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>BYA — Bebygd areal</div><div style={{fontSize:13,color:MU}}>Utvendige mal per bygningsdel. Biloppstillingsplasser: 18 m{"\u00B2"} per plass.</div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BYA" value={totalBYA.toFixed(2)+" m\u00B2"} sub="inkl. parkering"/><KPI label="Bygningsdeler" value={totBYA.toFixed(2)+" m\u00B2"} sub="uten parkering"/><KPI label="Parkering" value={parkBYA>0?parkBYA.toFixed(0)+" m\u00B2":"--"} sub={pf(parkering)>0?pf(parkering)+" plasser":"Ingen plasser"}/></div>
+    <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>BYA — Bebygd areal</div><div style={{fontSize:13,color:MU}}>Utvendige mal per bygningsdel. Biloppstillingsplasser: 18 m{"²"} per plass.</div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BYA" value={totalBYA.toFixed(2)+" m²"} sub="inkl. parkering"/><KPI label="Bygningsdeler" value={totBYA.toFixed(2)+" m²"} sub="uten parkering"/><KPI label="Parkering" value={parkBYA>0?parkBYA.toFixed(0)+" m²":"--"} sub={pf(parkering)>0?pf(parkering)+" plasser":"Ingen plasser"}/></div>
 
     <BYATable rows={bya} onCommit={commitBYA} onDelete={deleteBYA} onAdd={addBYA} isMobile={isMobile}/>
     <div style={{padding:"10px 14px",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:8,fontSize:12,color:"#92400e",lineHeight:1.6,marginBottom:14}}>Apne carporter og andre apne konstruksjoner uten omsluttende vegger har ikke malbart BRA eller BTA. De skal normalt kun fores med BYA. Carport uten omsluttende vegger skal ikke regnes som BRA.</div>
 
     {/* Parking section */}
     <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",marginBottom:14}}>
-      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14}}><div style={{width:10,height:10,borderRadius:"50%",background:"#6366f1"}}/><span style={{fontSize:13,fontWeight:700,color:TX}}>Biloppstillingsplasser</span><span style={{fontSize:11,color:LI}}>18 m{"\u00B2"} per plass (reguleringsplan)</span></div>
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14}}><div style={{width:10,height:10,borderRadius:"50%",background:"#6366f1"}}/><span style={{fontSize:13,fontWeight:700,color:TX}}>Biloppstillingsplasser</span><span style={{fontSize:11,color:LI}}>18 m{"²"} per plass (reguleringsplan)</span></div>
       <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
         <div style={{display:"flex",alignItems:"center",gap:6}}>
           <button onClick={()=>setParkering(Math.max(0,pf(parkering)-1).toString())} style={{width:32,height:32,borderRadius:8,border:"1px solid "+BOR,background:"#fafbfc",fontSize:16,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:TX}}>-</button>
@@ -402,11 +402,11 @@ const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA
           <button onClick={()=>setParkering((pf(parkering)+1).toString())} style={{width:32,height:32,borderRadius:8,border:"1px solid "+BOR,background:"#fafbfc",fontSize:16,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:TX}}>+</button>
           <span style={{fontSize:13,color:MU,marginLeft:4}}>plasser</span>
         </div>
-        {parkBYA>0&&<div style={{padding:"6px 14px",background:"#eef2ff",borderRadius:8,border:"1px solid #c7d2fe"}}><span style={{fontSize:13,fontWeight:600,color:"#6366f1"}}>{parkBYA.toFixed(0)} m{"\u00B2"}</span><span style={{fontSize:11,color:MU,marginLeft:6}}>= {pf(parkering)} x 18 m{"\u00B2"}</span></div>}
+        {parkBYA>0&&<div style={{padding:"6px 14px",background:"#eef2ff",borderRadius:8,border:"1px solid #c7d2fe"}}><span style={{fontSize:13,fontWeight:600,color:"#6366f1"}}>{parkBYA.toFixed(0)} m{"²"}</span><span style={{fontSize:11,color:MU,marginLeft:6}}>= {pf(parkering)} x 18 m{"²"}</span></div>}
       </div>
     </div>
 
-    <div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:12,padding:"18px 22px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12}}><div><div style={{fontSize:10,color:"#92400e",textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BYA (inkl. parkering)</div><div style={{fontSize:34,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totalBYA.toFixed(2)} <span style={{fontSize:14,fontWeight:400,color:LI}}>m{"\u00B2"}</span></div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
+    <div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:12,padding:"18px 22px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12}}><div><div style={{fontSize:10,color:"#92400e",textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BYA (inkl. parkering)</div><div style={{fontSize:34,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totalBYA.toFixed(2)} <span style={{fontSize:14,fontWeight:400,color:LI}}>m{"²"}</span></div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
   </div>);
 });
 
@@ -427,12 +427,12 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
     <Card style={{marginBottom:14}}>
       <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Reguleringsplan og tomtedata</div>
       <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:14,marginBottom:14}}>
-        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Tomteareal</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={tomte} onChange={e=>setTomte(e.target.value)} placeholder="600" style={{padding:"8px 12px",border:"1px solid "+(ugTomt>0?BOR:RE),borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"\u00B2"}</span></div>{!ugTomt&&<div style={{fontSize:11,color:RE,marginTop:4}}>Tomteareal ma vaere storre enn 0.</div>}</div>
-        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Maks tillatt</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={ugMaks} onChange={e=>setUgMaks(e.target.value)} placeholder="30" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>%/m{"\u00B2"}</span></div></div>
-        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Planen bruker</div><select value={ugType} onChange={e=>setUgType(e.target.value)} style={{padding:"8px 12px",border:"1px solid "+BL,borderRadius:8,fontSize:13,background:BLL,color:BL,width:"100%",boxSizing:"border-box",outline:"none",fontWeight:600,cursor:"pointer"}}><option value="pctbya">%-BYA</option><option value="pctbra">%-BRA</option><option value="bya">BYA (m{"\u00B2"})</option><option value="bra">BRA (m{"\u00B2"})</option><option value="manuelt">Manuelt</option></select><div style={{fontSize:10,color:BL,marginTop:4}}>Velg metode fra reguleringsplanen.</div></div>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Tomteareal</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={tomte} onChange={e=>setTomte(e.target.value)} placeholder="600" style={{padding:"8px 12px",border:"1px solid "+(ugTomt>0?BOR:RE),borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"²"}</span></div>{!ugTomt&&<div style={{fontSize:11,color:RE,marginTop:4}}>Tomteareal ma vaere storre enn 0.</div>}</div>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Maks tillatt</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={ugMaks} onChange={e=>setUgMaks(e.target.value)} placeholder="30" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>%/m{"²"}</span></div></div>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Planen bruker</div><select value={ugType} onChange={e=>setUgType(e.target.value)} style={{padding:"8px 12px",border:"1px solid "+BL,borderRadius:8,fontSize:13,background:BLL,color:BL,width:"100%",boxSizing:"border-box",outline:"none",fontWeight:600,cursor:"pointer"}}><option value="pctbya">%-BYA</option><option value="pctbra">%-BRA</option><option value="bya">BYA (m{"²"})</option><option value="bra">BRA (m{"²"})</option><option value="manuelt">Manuelt</option></select><div style={{fontSize:10,color:BL,marginTop:4}}>Velg metode fra reguleringsplanen.</div></div>
       </div>
-      {ugType==="manuelt"&&<div style={{display:"flex",gap:8,alignItems:"center",marginBottom:14}}><input type="text" inputMode="decimal" value={ugMan} onChange={e=>setUgMan(e.target.value)} placeholder="Areal" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"\u00B2"}</span></div>}
-      <div style={{padding:"10px 14px",background:"#f0f9ff",borderRadius:8,border:"1px solid #bae6fd",fontSize:12,color:"#0369a1",lineHeight:1.6}}>Noen reguleringsplaner bruker %-BYA (prosent bebygd areal), andre bruker %-BRA (prosent bruksareal), og noen angir maks areal direkte i m{"\u00B2"}. Kontroller alltid hvilken metode planen bruker.</div>
+      {ugType==="manuelt"&&<div style={{display:"flex",gap:8,alignItems:"center",marginBottom:14}}><input type="text" inputMode="decimal" value={ugMan} onChange={e=>setUgMan(e.target.value)} placeholder="Areal" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"²"}</span></div>}
+      <div style={{padding:"10px 14px",background:"#f0f9ff",borderRadius:8,border:"1px solid #bae6fd",fontSize:12,color:"#0369a1",lineHeight:1.6}}>Noen reguleringsplaner bruker %-BYA (prosent bebygd areal), andre bruker %-BRA (prosent bruksareal), og noen angir maks areal direkte i m{"²"}. Kontroller alltid hvilken metode planen bruker.</div>
     </Card>
 
     {/* Main status card */}
@@ -440,12 +440,12 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
       let faktisk,tillatt,metodeNavn,statusOk,statusTxt;
       if(ugType==="pctbya"){faktisk=pBYA;tillatt=ugMaksN;metodeNavn="%-BYA";statusOk=ugMaksN>0&&ugTomt>0?faktisk<=tillatt:null;}
       else if(ugType==="pctbra"){faktisk=pBRA;tillatt=ugMaksN;metodeNavn="%-BRA";statusOk=ugMaksN>0&&ugTomt>0?faktisk<=tillatt:null;}
-      else if(ugType==="bya"){faktisk=totBYA;tillatt=ugMaksN;metodeNavn="BYA (m\u00B2)";statusOk=ugMaksN>0?faktisk<=tillatt:null;}
-      else if(ugType==="bra"){faktisk=totBRA;tillatt=ugMaksN;metodeNavn="BRA (m\u00B2)";statusOk=ugMaksN>0?faktisk<=tillatt:null;}
+      else if(ugType==="bya"){faktisk=totBYA;tillatt=ugMaksN;metodeNavn="BYA (m²)";statusOk=ugMaksN>0?faktisk<=tillatt:null;}
+      else if(ugType==="bra"){faktisk=totBRA;tillatt=ugMaksN;metodeNavn="BRA (m²)";statusOk=ugMaksN>0?faktisk<=tillatt:null;}
       else{faktisk=ugrad;tillatt=ugMaksN;metodeNavn="Manuelt";statusOk=ugMaksN>0&&ugrad!==null?ugrad<=ugMaksN:null;}
       const hasResult=faktisk!==null&&faktisk!==undefined&&(ugType==="pctbya"||ugType==="pctbra"?ugTomt>0:true);
       const isPct=ugType==="pctbya"||ugType==="pctbra"||ugType==="manuelt";
-      const enhet=isPct?"%":" m\u00B2";
+      const enhet=isPct?"%":" m²";
       return hasResult?(
         <Card style={{marginBottom:14,border:statusOk===true?"2px solid "+GR:statusOk===false?"2px solid "+RE:"1px solid "+BOR}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12,marginBottom:16}}>
@@ -460,7 +460,7 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
             <div style={{padding:12,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Tillatt</div><div style={{fontSize:18,fontWeight:700,color:TX}}>{tillatt>0?tillatt+enhet:"--"}</div></div>
             <div style={{padding:12,background:statusOk===true?"#f0fdf4":statusOk===false?"#fef2f2":"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Status</div><div style={{fontSize:16,fontWeight:700,color:statusOk===true?GR:statusOk===false?RE:LI}}>{statusOk===true?"Innenfor":statusOk===false?"Overskrider":"--"}</div></div>
           </div>
-          {statusOk===false&&<div style={{padding:"10px 14px",background:"#fef2f2",borderRadius:8,fontSize:12,color:RE,fontWeight:600}}>Prosjektet overskrider reguleringsplanens grense med {isPct?(faktisk-tillatt).toFixed(1)+" pp.":(faktisk-tillatt).toFixed(2)+" m\u00B2"}.</div>}
+          {statusOk===false&&<div style={{padding:"10px 14px",background:"#fef2f2",borderRadius:8,fontSize:12,color:RE,fontWeight:600}}>Prosjektet overskrider reguleringsplanens grense med {isPct?(faktisk-tillatt).toFixed(1)+" pp.":(faktisk-tillatt).toFixed(2)+" m²"}.</div>}
           {statusOk===true&&<div style={{padding:"10px 14px",background:"#f0fdf4",borderRadius:8,fontSize:12,color:GR,fontWeight:600}}>Prosjektet er innenfor reguleringsplanens grense.</div>}
           {ugType!=="manuelt"&&ugType!=="bya"&&ugType!=="bra"&&isPct&&tillatt>0&&ugTomt>0&&(
             <div style={{marginTop:12}}><div style={{marginBottom:4,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0%</span><span style={{color:statusOk===true?GR:statusOk===false?RE:LI}}>Maks: {tillatt}%</span><span>100%</span></div><div style={{background:"#f0f2f5",borderRadius:20,height:14,position:"relative",overflow:"hidden"}}><div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(faktisk,100)+"%",background:statusOk===true?GR:statusOk===false?RE:AM,borderRadius:20,transition:"width .5s"}}/>{tillatt>0&&<div style={{position:"absolute",left:Math.min(tillatt,100)+"%",top:0,height:"100%",width:3,background:statusOk===true?GR:RE,opacity:.8}}/>}</div></div>
@@ -477,12 +477,12 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
           <div style={{padding:"14px",background:ugType==="pctbya"?"#fffbeb":"#fafbfc",borderRadius:10,border:ugType==="pctbya"?"2px solid "+AM:"1px solid "+BOR,textAlign:"center"}}>
             <div style={{fontSize:10,color:AM,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BYA{ugType==="pctbya"?" (valgt)":""}</div>
             <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBYA.toFixed(1)}%</div>
-            <div style={{fontSize:11,color:MU,marginTop:4}}>{totBYA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
+            <div style={{fontSize:11,color:MU,marginTop:4}}>{totBYA.toFixed(1)} / {ugTomt} m{"²"}</div>
           </div>
           <div style={{padding:"14px",background:ugType==="pctbra"?BLL:"#fafbfc",borderRadius:10,border:ugType==="pctbra"?"2px solid "+BL:"1px solid "+BOR,textAlign:"center"}}>
             <div style={{fontSize:10,color:BL,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BRA{ugType==="pctbra"?" (valgt)":""}</div>
             <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBRA.toFixed(1)}%</div>
-            <div style={{fontSize:11,color:MU,marginTop:4}}>{totBRA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
+            <div style={{fontSize:11,color:MU,marginTop:4}}>{totBRA.toFixed(1)} / {ugTomt} m{"²"}</div>
           </div>
         </div>
         {ugType!=="pctbya"&&ugType!=="pctbra"&&<div style={{padding:"8px 14px",background:"#fffbeb",borderRadius:8,fontSize:11,color:"#92400e"}}>Reguleringsplanen bruker {ugType==="bya"?"BYA":ugType==="bra"?"BRA":"manuelt areal"}. Prosentsammenligningen er kun veiledende.</div>}
@@ -498,16 +498,16 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
             <div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Bodareal</div>
             <div style={{display:"flex",alignItems:"center",gap:6}}>
               <input type="text" inputMode="decimal" value={bodInput} onChange={e=>setBodInput(e.target.value)} placeholder="0" style={{padding:"8px 12px",border:"1px solid "+(bodOk?BOR:AM),borderRadius:8,fontSize:14,fontWeight:700,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/>
-              <span style={{fontSize:12,color:LI,flexShrink:0}}>m\u00B2</span>
+              <span style={{fontSize:12,color:LI,flexShrink:0}}>m²</span>
             </div>
           </div>
-          <div style={{padding:10,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Krav</div><div style={{fontSize:16,fontWeight:700,color:TX}}>{bodKrav} m\u00B2</div></div>
-          <div style={{padding:10,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Registrert</div><div style={{fontSize:16,fontWeight:700,color:bodVal>0?TX:LI}}>{bodVal>0?bodVal.toFixed(1):"0"} m\u00B2</div></div>
+          <div style={{padding:10,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Krav</div><div style={{fontSize:16,fontWeight:700,color:TX}}>{bodKrav} m²</div></div>
+          <div style={{padding:10,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Registrert</div><div style={{fontSize:16,fontWeight:700,color:bodVal>0?TX:LI}}>{bodVal>0?bodVal.toFixed(1):"0"} m²</div></div>
           <div style={{padding:10,background:bodOk?"#f0fdf4":"#fef2f2",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Status</div><div style={{fontSize:14,fontWeight:700,color:bodOk?GR:RE}}>{bodOk?"Oppfylt":"Mangler"}</div></div>
         </div>
-        {!bodOk&&bodVal>=0&&<div style={{padding:"8px 14px",background:"#fef2f2",borderRadius:8,fontSize:12,color:RE,marginBottom:8}}>Du mangler {(bodKrav-bodVal).toFixed(1)} m\u00B2 oppbevaringsplass.</div>}
+        {!bodOk&&bodVal>=0&&<div style={{padding:"8px 14px",background:"#fef2f2",borderRadius:8,fontSize:12,color:RE,marginBottom:8}}>Du mangler {(bodKrav-bodVal).toFixed(1)} m² oppbevaringsplass.</div>}
         <div style={{padding:"10px 14px",background:"#f8fafc",borderRadius:8,border:"1px solid "+BOR,fontSize:11,color:MU,lineHeight:1.7}}>
-          Oppbevaringsplass for sykler, sportsutstyr, barnevogner o.l. Minstekrav: 5,0 m\u00B2 (eller 2,5 m\u00B2 for boenheter under 50 m\u00B2 BRA). Tekniske installasjoner kan ikke regnes med. Arealet m\u00E5 v\u00E6re egnet og sammenhengende.
+          Oppbevaringsplass for sykler, sportsutstyr, barnevogner o.l. Minstekrav: 5,0 m² (eller 2,5 m² for boenheter under 50 m² BRA). Tekniske installasjoner kan ikke regnes med. Arealet må være egnet og sammenhengende.
         </div>
       </Card>
     )}
@@ -549,9 +549,9 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       // ── KPI boxes ──
       const kpiW=(cw-9)/4;
       const kpis=[
-        {l:"BRA (netto)",v:totBRA.toFixed(1)+" m\u00B2",c:[59,130,246]},
-        {l:"BTA (brutto)",v:totBTA.toFixed(1)+" m\u00B2",c:[124,58,237]},
-        {l:"BYA",v:totalBYA.toFixed(1)+" m\u00B2",c:[245,158,11]},
+        {l:"BRA (netto)",v:totBRA.toFixed(1)+" m²",c:[59,130,246]},
+        {l:"BTA (brutto)",v:totBTA.toFixed(1)+" m²",c:[124,58,237]},
+        {l:"BYA",v:totalBYA.toFixed(1)+" m²",c:[245,158,11]},
         {l:"U-grad",v:ugrad!==null?ugrad.toFixed(1)+"%":"--",c:ugrad!==null?(ugOk===true?[16,185,129]:ugOk===false?[239,68,68]:[100,116,139]):[100,116,139]},
       ];
       kpis.forEach((k,i)=>{
@@ -565,18 +565,18 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       // ── Oppsummering ──
       doc.setFillColor(248,250,252);doc.roundedRect(mg,y,cw,16,2,2,"F");
       doc.setFont("helvetica","normal");doc.setFontSize(9);gray(80);
-      const sum="BRA "+totBRA.toFixed(2)+" m\u00B2, BTA "+totBTA.toFixed(2)+" m\u00B2, BYA "+totalBYA.toFixed(2)+" m\u00B2"+(parkBYA>0?" (inkl. "+pf(parkering)+" p-plasser)":"")+(totTBA>0?", TBA "+totTBA.toFixed(2)+" m\u00B2":"")+(ugrad!==null?", U-grad "+ugrad.toFixed(1)+"%":"")+". KVA "+totKVA.toFixed(2)+" m\u00B2. Veiledende.";
+      const sum="BRA "+totBRA.toFixed(2)+" m², BTA "+totBTA.toFixed(2)+" m², BYA "+totalBYA.toFixed(2)+" m²"+(parkBYA>0?" (inkl. "+pf(parkering)+" p-plasser)":"")+(totTBA>0?", TBA "+totTBA.toFixed(2)+" m²":"")+(ugrad!==null?", U-grad "+ugrad.toFixed(1)+"%":"")+". KVA "+totKVA.toFixed(2)+" m². Veiledende.";
       doc.text(doc.splitTextToSize(sum,cw-10),mg+5,y+6);y+=22;
 
       // ── BRA ──
       if(totBRA>0){
-        section("BRA \u2013 Bruksareal",[59,130,246]);
+        section("BRA – Bruksareal",[59,130,246]);
         // Sub-totals
         const subs=[{l:"BRA-i (internt)",v:totBRAi.toFixed(2),c:[59,130,246]},{l:"BRA-b (balkong)",v:totBRAb.toFixed(2),c:[16,185,129]},{l:"BRA-e (eksternt)",v:totBRAe.toFixed(2),c:[124,58,237]},{l:"Kjeller/Loft",v:totKL.toFixed(2),c:[99,102,241]}];
-        subs.forEach(s=>{if(pf(s.v)>0){doc.setFont("helvetica","normal");doc.setFontSize(9);gray(100);doc.text(s.l,mg+4,y+4);doc.setFont("helvetica","bold");doc.setTextColor(s.c[0],s.c[1],s.c[2]);doc.text(s.v+" m\u00B2",mg+cw-4,y+4,{align:"right"});y+=7;}});
+        subs.forEach(s=>{if(pf(s.v)>0){doc.setFont("helvetica","normal");doc.setFontSize(9);gray(100);doc.text(s.l,mg+4,y+4);doc.setFont("helvetica","bold");doc.setTextColor(s.c[0],s.c[1],s.c[2]);doc.text(s.v+" m²",mg+cw-4,y+4,{align:"right"});y+=7;}});
         // Total bar
-        doc.setFillColor(239,246,255);doc.roundedRect(mg,y,cw/2-2,10,2,2,"F");doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(59,130,246);doc.text("Totalt BRA",mg+4,y+7);doc.text(totBRA.toFixed(2)+" m\u00B2",mg+cw/2-6,y+7,{align:"right"});
-        doc.setFillColor(245,243,255);doc.roundedRect(mg+cw/2+2,y,cw/2-2,10,2,2,"F");doc.setTextColor(124,58,237);doc.text("Totalt BTA",mg+cw/2+6,y+7);doc.text(totBTA.toFixed(2)+" m\u00B2",mg+cw-4,y+7,{align:"right"});y+=16;
+        doc.setFillColor(239,246,255);doc.roundedRect(mg,y,cw/2-2,10,2,2,"F");doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(59,130,246);doc.text("Totalt BRA",mg+4,y+7);doc.text(totBRA.toFixed(2)+" m²",mg+cw/2-6,y+7,{align:"right"});
+        doc.setFillColor(245,243,255);doc.roundedRect(mg+cw/2+2,y,cw/2-2,10,2,2,"F");doc.setTextColor(124,58,237);doc.text("Totalt BTA",mg+cw/2+6,y+7);doc.text(totBTA.toFixed(2)+" m²",mg+cw-4,y+7,{align:"right"});y+=16;
 
         // Room table
         const drawRoomTable=(title,rows,color,hasFloor)=>{
@@ -592,29 +592,29 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
             const floors={};ETASJER.forEach(e=>{const g=rows.filter(r=>(r.etasje||ETASJER[0])===e);if(g.length>0)floors[e]=g;});
             Object.entries(floors).forEach(([floor,fRows])=>{
               cp(8+fRows.length*6);doc.setFillColor(240,245,255);doc.rect(mg,y,cw,5,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(59,130,246);
-              const fN=fRows.reduce((s,r)=>s+roomNetto(r.l,r.b),0);doc.text(floor,mg+3,y+3.5);doc.text(fN.toFixed(2)+" m\u00B2",mg+cw-4,y+3.5,{align:"right"});y+=6;
+              const fN=fRows.reduce((s,r)=>s+roomNetto(r.l,r.b),0);doc.text(floor,mg+3,y+3.5);doc.text(fN.toFixed(2)+" m²",mg+cw-4,y+3.5,{align:"right"});y+=6;
               doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
               fRows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(6);
                 const hV=pf(r.h);const warn=VARIG_OPPHOLD.includes(r.type)&&hV>0&&hV<2.4;
                 doc.text(r.type,cols[0],y+3.5);
                 doc.text((r.etasje||ETASJER[0]).substring(0,6),cols[1],y+3.5);
                 doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),cols[2],y+3.5);
-                doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"\u2013",cols[3],y+3.5);
+                doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",cols[3],y+3.5);
                 if(warn){doc.setTextColor(245,158,11);doc.setFont("helvetica","bold");}
-                doc.text(hV>0?hV.toFixed(2):"\u2013",cols[4],y+3.5);
+                doc.text(hV>0?hV.toFixed(2):"–",cols[4],y+3.5);
                 if(warn){gray(50);doc.setFont("helvetica","normal");}
-                doc.text(n>0?n.toFixed(2):"\u2013",cols[5],y+3.5);
-                gray(130);doc.text(br>0?br.toFixed(2):"\u2013",cols[6],y+3.5);gray(50);
+                doc.text(n>0?n.toFixed(2):"–",cols[5],y+3.5);
+                gray(130);doc.text(br>0?br.toFixed(2):"–",cols[6],y+3.5);gray(50);
                 ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});y+=2;
             });
           }else{
             doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
             rows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(6);
               doc.text(r.type,cols[0],y+3.5);doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),cols[1],y+3.5);
-              doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"\u2013",cols[2],y+3.5);
-              doc.text(pf(r.h)>0?pf(r.h).toFixed(2):"\u2013",cols[3],y+3.5);
-              doc.text(n>0?n.toFixed(2):"\u2013",cols[4],y+3.5);
-              gray(130);doc.text(br>0?br.toFixed(2):"\u2013",cols[5],y+3.5);gray(50);
+              doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",cols[2],y+3.5);
+              doc.text(pf(r.h)>0?pf(r.h).toFixed(2):"–",cols[3],y+3.5);
+              doc.text(n>0?n.toFixed(2):"–",cols[4],y+3.5);
+              gray(130);doc.text(br>0?br.toFixed(2):"–",cols[5],y+3.5);gray(50);
               ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});y+=2;
           }
         };
@@ -623,29 +623,42 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
         drawRoomTable("BRA-e (eksternt)",rE,[124,58,237],false);
 
         if(totKL>0&&klRows&&klRows.length>0){
-          cp(12);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Kjeller / Loft",mg,y+3);y+=6;
+          cp(14);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Kjeller / Loft",mg,y+3);y+=6;
+          // Header
+          doc.setFillColor(248,250,252);doc.rect(mg,y,cw,5,"F");doc.setFont("helvetica","bold");doc.setFontSize(6.5);gray(160);
+          ["TYPE","L × B","VEGG","H","NETTO","BRUTTO"].forEach((h,i)=>doc.text(h,[mg+2,mg+40,mg+72,mg+92,mg+112,mg+142][i],y+3.5));y+=6;
           doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
-          klRows.forEach(r=>{const n=roomNetto(r.l,r.b);if(n>0){cp(6);doc.text(r.type,mg+2,y+3.5);doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),mg+40,y+3.5);
-            const hV=pf(r.h);if(hV>0){doc.text("H: "+hV.toFixed(2),mg+80,y+3.5);}doc.text(n.toFixed(2)+" m\u00B2",mg+cw-4,y+3.5,{align:"right"});ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});y+=4;
+          klRows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(6);
+            const hV=pf(r.h);const vV=pf(r.v);const warn=hV>0&&hV<1.9;
+            doc.text(r.type,mg+2,y+3.5);
+            doc.text(pf(r.l).toFixed(2)+" × "+pf(r.b).toFixed(2),mg+40,y+3.5);
+            doc.text(vV>0?vV.toFixed(2):"–",mg+72,y+3.5);
+            if(warn){doc.setTextColor(239,68,68);doc.setFont("helvetica","bold");}
+            doc.text(hV>0?hV.toFixed(2):"–",mg+92,y+3.5);
+            if(warn){gray(50);doc.setFont("helvetica","normal");}
+            doc.text(n>0?n.toFixed(2):"–",mg+112,y+3.5);
+            gray(130);doc.text(br>0?br.toFixed(2):"–",mg+142,y+3.5);gray(50);
+            ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});
+          doc.setFillColor(238,242,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Totalt Kjeller/Loft",mg+4,y+5.5);doc.text(totKL.toFixed(2)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=12;
         }
       }
 
       // ── TBA ──
       if(totTBA>0&&tbaRows&&tbaRows.length>0){
-        section("TBA \u2013 Terrasse- og balkongareal",[8,145,178]);
-        doc.setFont("helvetica","italic");doc.setFontSize(7.5);gray(120);doc.text("Inng\u00E5r ikke i BRA. Oppgis separat iht. NS 3940:2023.",mg+4,y);y+=5;
+        section("TBA – Terrasse- og balkongareal",[8,145,178]);
+        doc.setFont("helvetica","italic");doc.setFontSize(7.5);gray(120);doc.text("Inngår ikke i BRA. Oppgis separat iht. NS 3940:2023.",mg+4,y);y+=5;
         doc.setFont("helvetica","normal");doc.setFontSize(8);gray(50);
-        tbaRows.forEach(r=>{const n=roomNetto(r.l,r.b);if(n>0){cp(6);doc.text(r.type,mg+4,y+3.5);doc.setFont("helvetica","bold");doc.setTextColor(8,145,178);doc.text(n.toFixed(2)+" m\u00B2",mg+cw-4,y+3.5,{align:"right"});doc.setFont("helvetica","normal");gray(50);ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});
-        doc.setFillColor(236,254,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(21,94,117);doc.text("Totalt TBA",mg+4,y+5.5);doc.text(totTBA.toFixed(2)+" m\u00B2",mg+cw-4,y+5.5,{align:"right"});y+=14;
+        tbaRows.forEach(r=>{const n=roomNetto(r.l,r.b);if(n>0){cp(6);doc.text(r.type,mg+4,y+3.5);doc.setFont("helvetica","bold");doc.setTextColor(8,145,178);doc.text(n.toFixed(2)+" m²",mg+cw-4,y+3.5,{align:"right"});doc.setFont("helvetica","normal");gray(50);ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});
+        doc.setFillColor(236,254,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(21,94,117);doc.text("Totalt TBA",mg+4,y+5.5);doc.text(totTBA.toFixed(2)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=14;
       }
 
       // ── BYA ──
       if(totalBYA>0){
-        section("BYA \u2013 Bebygd areal",[245,158,11]);
+        section("BYA – Bebygd areal",[245,158,11]);
         doc.setFont("helvetica","normal");doc.setFontSize(8);gray(50);
-        if(byaRows.length>0){byaRows.forEach(r=>{const{bya:bv}=byaBYA(r.l,r.b,r.v,r.type);if(bv>0){cp(6);doc.text(r.type,mg+4,y+3.5);doc.setFont("helvetica","bold");doc.setTextColor(245,158,11);doc.text(bv.toFixed(2)+" m\u00B2",mg+cw-4,y+3.5,{align:"right"});doc.setFont("helvetica","normal");gray(50);ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});}
-        if(parkBYA>0){cp(8);doc.setFillColor(238,242,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Parkering ("+pf(parkering)+" x 18 m\u00B2)",mg+4,y+5.5);doc.setFont("helvetica","bold");doc.text(parkBYA.toFixed(0)+" m\u00B2",mg+cw-4,y+5.5,{align:"right"});y+=10;}
-        doc.setFillColor(255,251,235);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(146,64,14);doc.text("Totalt BYA",mg+4,y+5.5);doc.text(totalBYA.toFixed(2)+" m\u00B2",mg+cw-4,y+5.5,{align:"right"});y+=14;
+        if(byaRows.length>0){byaRows.forEach(r=>{const{bya:bv}=byaBYA(r.l,r.b,r.v,r.type);if(bv>0){cp(6);doc.text(r.type,mg+4,y+3.5);doc.setFont("helvetica","bold");doc.setTextColor(245,158,11);doc.text(bv.toFixed(2)+" m²",mg+cw-4,y+3.5,{align:"right"});doc.setFont("helvetica","normal");gray(50);ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});}
+        if(parkBYA>0){cp(8);doc.setFillColor(238,242,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Parkering ("+pf(parkering)+" x 18 m²)",mg+4,y+5.5);doc.setFont("helvetica","bold");doc.text(parkBYA.toFixed(0)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=10;}
+        doc.setFillColor(255,251,235);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(146,64,14);doc.text("Totalt BYA",mg+4,y+5.5);doc.text(totalBYA.toFixed(2)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=14;
       }
 
       // ── U-grad ──
@@ -653,15 +666,15 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
         section("Utnyttelsesgrad",[8,145,178]);
         const uc=ugOk===true?[16,185,129]:ugOk===false?[239,68,68]:[100,116,139];
         doc.setFont("helvetica","bold");doc.setFontSize(28);doc.setTextColor(uc[0],uc[1],uc[2]);doc.text(ugrad.toFixed(1)+"%",mg+4,y+4);
-        if(ugMaksN>0){doc.setFont("helvetica","normal");doc.setFontSize(9);gray(100);doc.text("Maks "+ugMaksN+"%  \u2022  "+(ugOk?"Innenfor reguleringsplan":"Overskrider reguleringsplan"),mg+40,y);}y+=10;
+        if(ugMaksN>0){doc.setFont("helvetica","normal");doc.setFontSize(9);gray(100);doc.text("Maks "+ugMaksN+"%  •  "+(ugOk?"Innenfor reguleringsplan":"Overskrider reguleringsplan"),mg+40,y);}y+=10;
         // %-BYA vs %-BRA
         const ugTomt2=pf(tomteAreal);
         if(ugTomt2>0&&totBRA>0&&totalBYA>0){
           const pBYA=(totalBYA/ugTomt2*100);const pBRA=(totBRA/ugTomt2*100);
           cp(16);doc.setFont("helvetica","bold");doc.setFontSize(8);gray(80);doc.text("Sammenligning",mg+4,y+3);y+=6;
           const hW=cw/2-2;
-          doc.setFillColor(255,251,235);doc.roundedRect(mg,y,hW,12,2,2,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(245,158,11);doc.text("%-BYA",mg+4,y+5);gray(40);doc.setFont("helvetica","bold");doc.text(pBYA.toFixed(1)+"%",mg+hW-4,y+5,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(7);gray(130);doc.text(totalBYA.toFixed(1)+" / "+ugTomt2+" m\u00B2",mg+4,y+10);
-          doc.setFillColor(239,246,255);doc.roundedRect(mg+hW+4,y,hW,12,2,2,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(59,130,246);doc.text("%-BRA",mg+hW+8,y+5);gray(40);doc.setFont("helvetica","bold");doc.text(pBRA.toFixed(1)+"%",mg+cw-4,y+5,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(7);gray(130);doc.text(totBRA.toFixed(1)+" / "+ugTomt2+" m\u00B2",mg+hW+8,y+10);
+          doc.setFillColor(255,251,235);doc.roundedRect(mg,y,hW,12,2,2,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(245,158,11);doc.text("%-BYA",mg+4,y+5);gray(40);doc.setFont("helvetica","bold");doc.text(pBYA.toFixed(1)+"%",mg+hW-4,y+5,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(7);gray(130);doc.text(totalBYA.toFixed(1)+" / "+ugTomt2+" m²",mg+4,y+10);
+          doc.setFillColor(239,246,255);doc.roundedRect(mg+hW+4,y,hW,12,2,2,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(59,130,246);doc.text("%-BRA",mg+hW+8,y+5);gray(40);doc.setFont("helvetica","bold");doc.text(pBRA.toFixed(1)+"%",mg+cw-4,y+5,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(7);gray(130);doc.text(totBRA.toFixed(1)+" / "+ugTomt2+" m²",mg+hW+8,y+10);
           y+=18;
         }
       }
@@ -671,9 +684,9 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
         const kv=BYGG_TYPER.find(b=>b.id===klimaType)||BYGG_TYPER[0];
         const kTot=totBTA*kv.co2;
         section("Klimagassindikator (beta)",[5,150,105]);
-        doc.setFont("helvetica","italic");doc.setFontSize(7);gray(130);doc.text("Forenklet estimat, kun materialer (A1\u2013A3). Ikke et fullstendig regnskap.",mg+4,y);y+=5;
+        doc.setFont("helvetica","italic");doc.setFontSize(7);gray(130);doc.text("Forenklet estimat, kun materialer (A1–A3). Ikke et fullstendig regnskap.",mg+4,y);y+=5;
         const kkW=(cw-9)/4;
-        [{l:"Bygningstype",v:kv.label},{l:"Totalt",v:(kTot/1000).toFixed(1)+" tonn"},{l:"Per m\u00B2 BTA",v:kv.co2+" kg"},{l:"Per \u00E5r",v:(kv.co2/50).toFixed(2)+" kg"}].forEach((k,i)=>{
+        [{l:"Bygningstype",v:kv.label},{l:"Totalt",v:(kTot/1000).toFixed(1)+" tonn"},{l:"Per m² BTA",v:kv.co2+" kg"},{l:"Per år",v:(kv.co2/50).toFixed(2)+" kg"}].forEach((k,i)=>{
           const x=mg+i*(kkW+3);doc.setFillColor(240,253,244);doc.roundedRect(x,y,kkW,16,2,2,"F");
           doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.setTextColor(5,150,105);doc.text(k.l,x+kkW/2,y+5,{align:"center"});
           doc.setFont("helvetica","bold");doc.setFontSize(9);gray(40);doc.text(k.v,x+kkW/2,y+12,{align:"center"});
@@ -683,7 +696,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       // ── Footer on all pages ──
       const tp=doc.internal.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);
         doc.setFillColor(248,250,252);doc.rect(0,282,pw,15,"F");ln(0,282,pw,282,[226,232,240],0.3);
-        doc.setFont("helvetica","normal");doc.setFontSize(7);gray(160);doc.text("ByggKalk Pro  \u2022  NS 3940:2023  \u2022  TEK17  \u2022  Alle beregninger er veiledende",mg,287);doc.text("Side "+i+" av "+tp,pw-mg,287,{align:"right"});
+        doc.setFont("helvetica","normal");doc.setFontSize(7);gray(160);doc.text("ByggKalk Pro  •  NS 3940:2023  •  TEK17  •  Alle beregninger er veiledende",mg,287);doc.text("Side "+i+" av "+tp,pw-mg,287,{align:"right"});
       }
       doc.save("byggkalk-"+(prosjekt?prosjekt.replace(/[^a-zA-Z0-9]/g,"-").toLowerCase()+"-":"")+today.toISOString().slice(0,10)+".pdf");
     }catch(e){console.error(e);alert("Feil ved PDF.");}setGenerating(false);
@@ -704,15 +717,15 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           </div>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,paddingBottom:14,borderBottom:"1px solid "+BOR}}><div><div style={{fontSize:15,fontWeight:700,color:TX}}>{prosjekt||"Arealrapport"}</div><div style={{fontSize:12,color:LI}}>{datoStr}{adresse?" — "+adresse:""}</div></div><Badge label="PDF" col={BL}/></div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12,marginBottom:20}}>
-            <div style={{padding:16,background:BLL,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:BL,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BRA</div><div style={{fontSize:22,fontWeight:800,color:TX}}>{totBRA.toFixed(2)}</div><div style={{fontSize:11,color:LI}}>m{"\u00B2"}</div></div>
-            <div style={{padding:16,background:"#fffbeb",borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:AM,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BYA</div><div style={{fontSize:22,fontWeight:800,color:TX}}>{totalBYA.toFixed(2)}</div><div style={{fontSize:11,color:LI}}>m{"\u00B2"}{parkBYA>0?" (inkl. P)":""}</div></div>
+            <div style={{padding:16,background:BLL,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:BL,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BRA</div><div style={{fontSize:22,fontWeight:800,color:TX}}>{totBRA.toFixed(2)}</div><div style={{fontSize:11,color:LI}}>m{"²"}</div></div>
+            <div style={{padding:16,background:"#fffbeb",borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:AM,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BYA</div><div style={{fontSize:22,fontWeight:800,color:TX}}>{totalBYA.toFixed(2)}</div><div style={{fontSize:11,color:LI}}>m{"²"}{parkBYA>0?" (inkl. P)":""}</div></div>
             <div style={{padding:16,background:ugrad!==null?(ugOk===true?"#f0fdf4":ugOk===false?"#fef2f2":"#f8fafc"):"#f8fafc",borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:ugCol,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>U-grad</div><div style={{fontSize:22,fontWeight:800,color:TX}}>{ugrad!==null?ugrad.toFixed(1):"—"}</div><div style={{fontSize:11,color:LI}}>{ugrad!==null?"%":"--"}</div></div>
           </div>
-          <div style={{padding:"14px 16px",background:"#f8fafc",borderRadius:10,border:"1px solid "+BOR,marginBottom:20}}><div style={{fontSize:13,color:MU,lineHeight:1.7}}>Prosjektet har BRA {totBRA.toFixed(2)} m{"\u00B2"}, BYA {totalBYA.toFixed(2)} m{"\u00B2"}{parkBYA>0&&" (inkl. "+pf(parkering)+" biloppstillingsplasser)"}{totTBA>0&&<>, TBA {totTBA.toFixed(2)} m{"\u00B2"}</>}{ugrad!==null&&<>, utnyttelsesgrad {ugrad.toFixed(1)}%</>}. Veiledende.</div></div>
+          <div style={{padding:"14px 16px",background:"#f8fafc",borderRadius:10,border:"1px solid "+BOR,marginBottom:20}}><div style={{fontSize:13,color:MU,lineHeight:1.7}}>Prosjektet har BRA {totBRA.toFixed(2)} m{"²"}, BYA {totalBYA.toFixed(2)} m{"²"}{parkBYA>0&&" (inkl. "+pf(parkering)+" biloppstillingsplasser)"}{totTBA>0&&<>, TBA {totTBA.toFixed(2)} m{"²"}</>}{ugrad!==null&&<>, utnyttelsesgrad {ugrad.toFixed(1)}%</>}. Veiledende.</div></div>
           <button onClick={generatePDF} disabled={generating} style={{width:"100%",padding:"14px 24px",background:generating?"#93c5fd":"linear-gradient(135deg,"+BL+",#1d4ed8)",color:W,border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:generating?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 14px rgba(59,130,246,0.3)"}}>{generating?<><div style={{width:18,height:18,border:"2px solid rgba(255,255,255,0.3)",borderTopColor:W,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/>Genererer...</>:<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Last ned PDF</>}</button>
           <style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style>
         </Card>
-        {!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:12}}>Rapporten inneholder</div>{["Prosjektinfo","BRA netto og brutto per rom","Veggtykkelse per rom","Etasjefordeling","Takh\u00F8yde 2,4m/2,2m (TEK17)","Kjeller/Loft (0,6x0,6m krav)","TBA (terrasse/balkong)","BYA inkl. parkering","%-BYA vs %-BRA","Klimagassindikator (TEK17 \u00A7 17-1)","NS 3940:2012/2023 info"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:GR+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:MU}}>{item}</span></div>)}</Card></div>}
+        {!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:12}}>Rapporten inneholder</div>{["Prosjektinfo","BRA netto og brutto per rom","Veggtykkelse per rom","Etasjefordeling","Takhøyde 2,4m/2,2m (TEK17)","Kjeller/Loft (0,6x0,6m krav)","TBA (terrasse/balkong)","BYA inkl. parkering","%-BYA vs %-BRA","Klimagassindikator (TEK17 § 17-1)","NS 3940:2012/2023 info"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:GR+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:MU}}>{item}</span></div>)}</Card></div>}
       </div>
     )}
   </div>);
@@ -886,7 +899,7 @@ export default function App(){
             ):(
               <button onClick={()=>switchProject(p.id)} onDoubleClick={()=>{setEditingName(p.id);setTempName(p.name);}} style={{flex:1,padding:"6px 10px",borderRadius:7,border:p.id===activeId?"1px solid "+BL:"1px solid transparent",background:p.id===activeId?BLL:"transparent",color:p.id===activeId?BL:MU,fontSize:12,cursor:"pointer",textAlign:"left",fontWeight:p.id===activeId?600:400,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</button>
             )}
-            {projects.length>1&&<button onClick={()=>deleteProject(p.id)} style={{background:"none",border:"none",color:LI,cursor:"pointer",fontSize:14,padding:"2px 4px",flexShrink:0}} title="Slett">{"\u00D7"}</button>}
+            {projects.length>1&&<button onClick={()=>deleteProject(p.id)} style={{background:"none",border:"none",color:LI,cursor:"pointer",fontSize:14,padding:"2px 4px",flexShrink:0}} title="Slett">{"×"}</button>}
           </div>
         ))}
         <button onClick={addProject} style={{width:"100%",padding:"6px",background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:6,color:GR,fontSize:11,cursor:"pointer",fontWeight:500,marginTop:4}}>+ Nytt prosjekt</button>
