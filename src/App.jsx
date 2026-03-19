@@ -308,10 +308,10 @@ const LandingPage=memo(function LandingPage({onEnter}){
         </div>
 
         <h1 style={{fontSize:"clamp(32px, 5vw, 52px)",fontWeight:800,color:T.text,lineHeight:1.1,letterSpacing:"-.03em",maxWidth:700,margin:"0 auto 16px"}}>
-          Profesjonell<br/>arealberegning
+          Nøyaktig arealberegning<br/>– gjort enkelt
         </h1>
         <p style={{fontSize:"clamp(15px, 2vw, 18px)",color:T.textSecondary,maxWidth:520,lineHeight:1.65,margin:"0 auto 36px"}}>
-          Beregn BRA, BYA, BTA og utnyttelsesgrad etter gjeldende regelverk — alt i ett verktøy. Enkelt, presist og veiledende.
+          Beregn BRA, BYA, BTA og utnyttelsesgrad i henhold til gjeldende regelverk. Ett verktøy, full kontroll.
         </p>
         <button onClick={onEnter} style={{padding:"14px 40px",background:T.primary,color:T.onPrimary,border:"none",borderRadius:T.radiusSm,fontSize:15,fontWeight:600,cursor:"pointer",letterSpacing:"-.01em",boxShadow:"0 4px 14px rgba(59,130,246,0.3)",transition:"transform .15s,box-shadow .15s",fontFamily:T.font}}
           onMouseEnter={e=>{e.target.style.transform="translateY(-1px)";e.target.style.boxShadow="0 6px 20px rgba(59,130,246,0.35)";}}
@@ -696,12 +696,11 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       doc.setFillColor(30,41,59);doc.rect(0,0,pw,44,"F");
       doc.setFillColor(59,130,246);doc.rect(0,40,pw,4,"F");
       doc.setFont("helvetica","bold");doc.setFontSize(22);doc.setTextColor(255,255,255);doc.text("ByggKalk Pro",mg,18);
-      doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(148,163,184);doc.text("Arealberegning  |  Utnyttelsesgrad  |  TEK17",mg,27);
-      doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text(datoStr,mg,35);
-      if(prosjekt){doc.setFont("helvetica","bold");doc.setTextColor(255,255,255);doc.text(prosjekt,pw-mg,18,{align:"right"});}
+      doc.setFontSize(9);doc.setTextColor(148,163,184);doc.text(datoStr,mg,27);
+      if(prosjekt){doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(255,255,255);doc.text(prosjekt,pw-mg,18,{align:"right"});}
       if(adresse){doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(148,163,184);doc.text(adresse,pw-mg,27,{align:"right"});}
       if(tiltakshaver){doc.text("Tiltakshaver: "+tiltakshaver,pw-mg,35,{align:"right"});}
-      y=52;
+      y=50;
 
       const kpiW=(cw-9)/4;
       const kpis=[
@@ -717,11 +716,6 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
         doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(k.c[0],k.c[1],k.c[2]);doc.text(k.l,x+kpiW/2,y+9,{align:"center"});
         doc.setFont("helvetica","bold");doc.setFontSize(14);gray(30);doc.text(k.v,x+kpiW/2,y+19,{align:"center"});
       });y+=32;
-
-      doc.setFillColor(248,250,252);doc.roundedRect(mg,y,cw,16,2,2,"F");
-      doc.setFont("helvetica","normal");doc.setFontSize(9);gray(80);
-      const sum="BRA "+totBRA.toFixed(2)+" m², BTA "+totBTA.toFixed(2)+" m², BYA "+totalBYA.toFixed(2)+" m²"+(parkBYA>0?" (inkl. "+pf(parkering)+" p-plasser)":"")+(totTBA>0?", TBA "+totTBA.toFixed(2)+" m²":"")+(ugrad!==null?", U-grad "+ugrad.toFixed(1)+"%":"")+". KVA "+totKVA.toFixed(2)+" m². Veiledende.";
-      doc.text(doc.splitTextToSize(sum,cw-10),mg+5,y+6);y+=22;
 
       if(totBRA>0){
         section("BRA – Bruksareal",[59,130,246]);
@@ -1027,7 +1021,6 @@ export default function App(){
 
   const[editingName,setEditingName]=useState(null);
   const[tempName,setTempName]=useState("");
-  const[searchQuery,setSearchQuery]=useState("");
 
   // ══════════════════════════════════════════════
   // NEW SIDEBAR — "Technical Atelier" from HTML
@@ -1138,13 +1131,11 @@ export default function App(){
         }}>
           <button className="hamBtn" onClick={()=>setMob(!mob)} style={{display:"none",background:"none",border:"none",cursor:"pointer",color:T.textSecondary,padding:4,fontSize:20}}>{"☰"}</button>
 
-          {/* Search bar */}
-          <div style={{flex:1,maxWidth:480,position:"relative"}}>
-            <span className="material-symbols-outlined" style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",color:T.textMuted,fontSize:20}}>search</span>
-            <input type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Søk i prosjekter..." style={{
-              width:"100%",background:T.surfaceHigh,border:"none",borderRadius:T.radiusSm,
-              padding:"9px 14px 9px 40px",fontSize:13,color:T.textSecondary,fontWeight:500,fontFamily:T.font,outline:"none"
-            }}/>
+          {/* Current page title */}
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <span style={{fontSize:15,fontWeight:700,color:T.text,fontFamily:T.font}}>{NAV.find(n=>n.id===tab)?.label}</span>
+            <span style={{fontSize:12,color:T.textMuted,fontWeight:400}}>·</span>
+            <span style={{fontSize:12,color:T.textMuted,fontWeight:500}}>{proj.name}</span>
           </div>
 
           {/* Top nav links */}
@@ -1160,21 +1151,13 @@ export default function App(){
             })}
           </nav>
 
-          <div style={{display:"flex",alignItems:"center",gap:12,marginLeft:16}}>
+          <div style={{marginLeft:16}}>
             <button onClick={()=>go("rapport")} style={{background:T.primary,color:T.onPrimary,padding:"7px 16px",borderRadius:T.radiusXs,border:"none",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:T.font,transition:"all 0.15s"}}>Eksporter rapport</button>
-            <span className="material-symbols-outlined" style={{color:T.textMuted,cursor:"pointer",fontSize:22}}>notifications</span>
-            <div style={{width:34,height:34,borderRadius:"50%",background:`linear-gradient(135deg,${T.primary},${T.purple})`,display:"flex",alignItems:"center",justifyContent:"center",color:T.onPrimary,fontSize:13,fontWeight:700,flexShrink:0,cursor:"pointer"}}>HI</div>
           </div>
         </header>
 
         {/* Page content */}
         <main style={{flex:1,padding:isMobile?"16px":"28px 32px",overflowY:"auto",maxWidth:1280,width:"100%",margin:"0 auto"}}>
-          {/* Breadcrumb area */}
-          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
-            <span style={{fontSize:12,color:T.textMuted,fontWeight:500}}>{proj.name}</span>
-            <span style={{fontSize:12,color:T.textFaint}}>·</span>
-            <span style={{fontSize:12,color:T.primary,fontWeight:600}}>{NAV.find(n=>n.id===tab)?.label}</span>
-          </div>
           {renderPage()}
         </main>
 
