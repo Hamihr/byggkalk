@@ -4,41 +4,41 @@ let _ctr = 1;
 const stableId = () => "r" + (_ctr++);
 
 const BYA_T = ["Hovedbygg","Garasje","Carport","Bod","Overbygd terrasse","Takoverbygg","Anneks","Veranda","Utvendig trapp","Annet"];
-const ROM_I = ["Stue","Kjokken","Soverom","Bad","Gang","Vaskerom","Kontor","Hobbyrom","WC","Trapp","Annet"];
+const ROM_I = ["Stue","Kjøkken","Soverom","Bad","Gang","Vaskerom","Kontor","Hobbyrom","WC","Trapp","Annet"];
 const ROM_B = ["Innglasset balkong","Innglasset terrasse","Annet"];
 const ROM_E = ["Bod","Sportsbod","Lagerrom","Annet"];
-const ROM_TBA = ["Apen balkong","Apen terrasse","Takterrasse","Altan","Annet"];
+const ROM_TBA = ["Åpen balkong","Åpen terrasse","Takterrasse","Altan","Annet"];
 const ROM_KL = ["Kjeller","Loft"];
 const ETASJER = ["1. etasje","2. etasje","3. etasje","Kjeller","Loft"];
-const VARIG_OPPHOLD = ["Stue","Kjokken","Soverom","Kontor","Hobbyrom"];
+const VARIG_OPPHOLD = ["Stue","Kjøkken","Soverom","Kontor","Hobbyrom"];
 const IKKE_VARIG = ["Bad","Gang","Vaskerom","WC"];
 
 const REGLER = [
-  {id:1,kat:"BRA-i",tittel:"Hva er BRA-i?",tekst:"BRA-i er arealet innenfor omsluttende vegger i boenheten, malt fra innside av yttervegg. Kun areal med takhøyde 1,9 m eller mer og bredde minst 0,6 m regnes med.",farge:"#3b82f6"},
-  {id:2,kat:"BRA-i",tittel:"Rom som inngaar i BRA-i",tekst:"Stue, kjokken, soverom, bad, toalett, gang, vaskerom, kontor og hobbyrom innenfor boenheten. Sjakter, pipelop og innvendige soyler medregnes nar de er plassert inntil boenhetens omsluttende vegg.",farge:"#3b82f6"},
-  {id:3,kat:"BRA-i",tittel:"Hva regnes ikke med i BRA-i",tekst:"Areal med takhøyde under 1,9 m eller bredde under 0,6 m. Apne balkonger, terrasser og rom utenfor boenheten. Sjakter som betjener andre areal enn boligformaal.",farge:"#3b82f6"},
-  {id:4,kat:"BRA-b",tittel:"Hva er BRA-b?",tekst:"BRA-b er areal i innglassede balkonger og terrasser tilhorende boenheten. Krever permanent innglassing og takhøyde 1,9 m.",farge:"#10b981"},
-  {id:5,kat:"BRA-b",tittel:"Krav til innglasset balkong",tekst:"Permanent innglasset, takhøyde 1,9 m og direkte tilknyttet boenheten. Apne balkonger regnes ikke med i BRA-b, men oppgis som TBA.",farge:"#10b981"},
+  {id:1,kat:"BRA-i",tittel:"Hva er BRA-i?",tekst:"BRA-i er arealet innenfor omsluttende vegger i boenheten, målt fra innside av yttervegg. Kun areal med takhøyde 1,9 m eller mer og bredde minst 0,6 m regnes med.",farge:"#3b82f6"},
+  {id:2,kat:"BRA-i",tittel:"Rom som inngår i BRA-i",tekst:"Stue, kjøkken, soverom, bad, toalett, gang, vaskerom, kontor og hobbyrom innenfor boenheten. Sjakter, pipeløp og innvendige søyler medregnes når de er plassert inntil boenhetens omsluttende vegg.",farge:"#3b82f6"},
+  {id:3,kat:"BRA-i",tittel:"Hva regnes ikke med i BRA-i",tekst:"Areal med takhøyde under 1,9 m eller bredde under 0,6 m. Åpne balkonger, terrasser og rom utenfor boenheten. Sjakter som betjener andre areal enn boligformål.",farge:"#3b82f6"},
+  {id:4,kat:"BRA-b",tittel:"Hva er BRA-b?",tekst:"BRA-b er areal i innglassede balkonger og terrasser tilhørende boenheten. Krever permanent innglassing og takhøyde 1,9 m.",farge:"#10b981"},
+  {id:5,kat:"BRA-b",tittel:"Krav til innglasset balkong",tekst:"Permanent innglasset, takhøyde 1,9 m og direkte tilknyttet boenheten. Åpne balkonger regnes ikke med i BRA-b, men oppgis som TBA.",farge:"#10b981"},
   {id:6,kat:"BRA-e",tittel:"Hva er BRA-e?",tekst:"BRA-e er areal utenfor selve boenheten men som tilhorer den. Eksempler: boder og lagerrom i kjeller forbeholdt boenheten.",farge:"#7c3aed"},
-  {id:7,kat:"BRA-e",tittel:"Krav for BRA-e",tekst:"Rommet ma vaere lasbart og eksklusivt tilgjengelig for boenheten. Fellesarealer regnes ikke som BRA-e.",farge:"#7c3aed"},
+  {id:7,kat:"BRA-e",tittel:"Krav for BRA-e",tekst:"Rommet må være låsbart og eksklusivt tilgjengelig for boenheten. Fellesarealer regnes ikke som BRA-e.",farge:"#7c3aed"},
   {id:8,kat:"BYA",tittel:"Hva er BYA?",tekst:"BYA er det arealet bygningen opptar pa bakkeplan sett ovenfra. Grunnlag for utnyttelsesgrad.",farge:"#f59e0b"},
   {id:9,kat:"BYA",tittel:"Hva regnes med i BYA",tekst:"Bygningens fotavtrykk, garasje, carport, anneks, bod og skur. Biloppstillingsplasser: 18 m2 per plass. Takutstikk over 1,0 m regnes med.",farge:"#f59e0b"},
-  {id:10,kat:"BYA",tittel:"50%-regelen",tekst:"Apent overbygget areal som pergola og carport uten vegger regnes med 50% av arealet i BYA.",farge:"#f59e0b"},
+  {id:10,kat:"BYA",tittel:"50%-regelen",tekst:"Åpent overbygget areal som pergola og carport uten vegger regnes med 50% av arealet i BYA.",farge:"#f59e0b"},
   {id:11,kat:"U-grad",tittel:"Hva er utnyttelsesgrad?",tekst:"%-BYA = (BYA / tomteareal) x 100. Viser andelen av tomten som er bebygd. Noen reguleringsplaner bruker %-BRA i stedet.",farge:"#0891b2"},
   {id:12,kat:"U-grad",tittel:"Typiske grenser",tekst:"Eneboligomrader: 20-30%. Tettbygde omrader: 40-60%. Sjekk alltid reguleringsplanen.",farge:"#0891b2"},
-  {id:13,kat:"Avstand",tittel:"Avstand til nabogrense",tekst:"Byggverk skal ha avstand fra nabogrense pa minst halvparten av bygningens hoyde, og ikke under 4,0 m. Mindre tiltak under 50 m2 BRA/BYA kan plasseres 1,0 m fra grense med nabosamtykke. Utstikkende bygningsdeler over 1,0 m oker avstandskravet tilsvarende.",farge:"#ef4444"},
-  {id:14,kat:"TEK17",tittel:"Takhøyde — varig opphold",tekst:"Rom for varig opphold (stue, kjokken, soverom, kontor, hobbyrom): takhøyde minst 2,4 m. Ved skrat tak: minst halvparten av rommet ma ha 2,4 m. Deler av rommet kan ha lavere hoyde der det ikke pavirker funksjonen.",farge:"#6366f1"},
-  {id:15,kat:"BRA-i",tittel:"Innvendig trapp i BRA",tekst:"Innvendig trapp regnes med i BRA i hver etasje den betjener. Trappearealet males som lengde x bredde av trappelopet, inkludert repos. Trappen telles i bade etasjen den gar fra og etasjen den gar til.",farge:"#3b82f6"},
-  {id:16,kat:"BYA",tittel:"Utvendig trapp i BYA",tekst:"Utvendig trapp som er storre enn 3,0 m regnes med i BYA. Males som lengde x bredde sett ovenfra. Inngangspartier med overbygg teller ogsa med i BYA.",farge:"#f59e0b"},
-  {id:17,kat:"BYA",tittel:"Veranda og terrasse",tekst:"Overdekket veranda og terrasse med mer enn 50% vegg regnes fullt med i BYA. Apne terrasser uten tak regnes normalt ikke med. Overbygd terrasse uten vegger regnes med 50% av arealet.",farge:"#f59e0b"},
+  {id:13,kat:"Avstand",tittel:"Avstand til nabogrense",tekst:"Byggverk skal ha avstand fra nabogrense pa minst halvparten av bygningens høyde, og ikke under 4,0 m. Mindre tiltak under 50 m2 BRA/BYA kan plasseres 1,0 m fra grense med nabosamtykke. Utstikkende bygningsdeler over 1,0 m øker avstandskravet tilsvarende.",farge:"#ef4444"},
+  {id:14,kat:"TEK17",tittel:"Takhøyde — varig opphold",tekst:"Rom for varig opphold (stue, kjøkken, soverom, kontor, hobbyrom): takhøyde minst 2,4 m. Ved skrått tak: minst halvparten av rommet må ha 2,4 m. Deler av rommet kan ha lavere høyde der det ikke påvirker funksjonen.",farge:"#6366f1"},
+  {id:15,kat:"BRA-i",tittel:"Innvendig trapp i BRA",tekst:"Innvendig trapp regnes med i BRA i hver etasje den betjener. Trappearealet måles som lengde x bredde av trappeløpet, inkludert repos. Trappen telles i både etasjen den gar fra og etasjen den gar til.",farge:"#3b82f6"},
+  {id:16,kat:"BYA",tittel:"Utvendig trapp i BYA",tekst:"Utvendig trapp som er større enn 3,0 m regnes med i BYA. Males som lengde x bredde sett ovenfra. Inngangspartier med overbygg teller også med i BYA.",farge:"#f59e0b"},
+  {id:17,kat:"BYA",tittel:"Veranda og terrasse",tekst:"Overdekket veranda og terrasse med mer enn 50% vegg regnes fullt med i BYA. Åpne terrasser uten tak regnes normalt ikke med. Overbygd terrasse uten vegger regnes med 50% av arealet.",farge:"#f59e0b"},
   {id:18,kat:"TEK17",tittel:"Takhøyde — ikke varig opphold",tekst:"Rom som ikke er for varig opphold (bad, gang, vaskerom, WC): takhøyde minst 2,2 m. Fritidsbolig med en boenhet under 30 m2 BRA: minst 2,2 m i alle rom.",farge:"#6366f1"},
   {id:19,kat:"BYA",tittel:"0,5 m-regelen",tekst:"Konstruksjoner og bygningsdeler som ligger mer enn 0,5 m over planert terrengs gjennomsnittsniva skal medregnes i BYA. Eksempler: terrasse, platting, utvendig trapp. Bygningsdeler under 0,5 m over terreng regnes IKKE med — f.eks. lave lyssjakter, lave trapper og terrasser i bakkeplan.",farge:"#f59e0b"},
-  {id:20,kat:"BYA",tittel:"Utkragede bygningsdeler",tekst:"Utkragede bygningsdeler med fri hoyde over terreng under 5,0 m skal medregnes i BYA. Over 5,0 m fri hoyde: arealet under utkragingen regnes IKKE med. Viktig unntak: utspring og utkragede bygningsdeler inntil 1,0 m ut fra fasadelivet skal IKKE medregnes. Dette gjelder primaert takutstikk. For balkonger, karnapper og utkragede etasjer er regelen mer uklar — sjekk med kommunen.",farge:"#f59e0b"},
-  {id:21,kat:"BRA-i",tittel:"Maleverdig areal",tekst:"Et areal er maleverdig nar fri hoyde er minst 1,90 m fra overkant ferdig gulv til underkant himling, og lengden og bredden er minst 0,60 x 0,60 m. Areal under 1,9 m hoyde eller under 0,6 m bredde telles ikke i BRA.",farge:"#3b82f6"},
-  {id:22,kat:"TEK17",tittel:"TBA — Terrasse- og balkongareal",tekst:"TBA er arealet av apne terrasser, balkonger, verandaer og altaner tilknyttet boenheten. TBA inngaar IKKE i boligens BRA, men skal oppgis separat ved salg og taksering etter NS 3940:2023.",farge:"#6366f1"},
-  {id:23,kat:"TEK17",tittel:"Gesims- og monehøyde",tekst:"Gesimshøyde: hoyde til skjaeringen mellom yttervegg og takflate, malt fra planert terrengs gjennomsnittsniva. Monehøyde: hoyde til skjaeringen mellom to skra takflater. Uten reguleringsplan: maks gesims 8 m, maks mone 9 m. Avstand til nabogrense = halvparten av gesimshøyde, min 4 m.",farge:"#6366f1"},
+  {id:20,kat:"BYA",tittel:"Utkragede bygningsdeler",tekst:"Utkragede bygningsdeler med fri høyde over terreng under 5,0 m skal medregnes i BYA. Over 5,0 m fri høyde: arealet under utkragingen regnes IKKE med. Viktig unntak: utspring og utkragede bygningsdeler inntil 1,0 m ut fra fasadelivet skal IKKE medregnes. Dette gjelder primært takutstikk. For balkonger, karnapper og utkragede etasjer er regelen mer uklar — sjekk med kommunen.",farge:"#f59e0b"},
+  {id:21,kat:"BRA-i",tittel:"Måleverdig areal",tekst:"Et areal er måleverdig når fri høyde er minst 1,90 m fra overkant ferdig gulv til underkant himling, og lengden og bredden er minst 0,60 x 0,60 m. Areal under 1,9 m høyde eller under 0,6 m bredde telles ikke i BRA.",farge:"#3b82f6"},
+  {id:22,kat:"TEK17",tittel:"TBA — Terrasse- og balkongareal",tekst:"TBA er arealet av åpne terrasser, balkonger, verandaer og altaner tilknyttet boenheten. TBA inngår IKKE i boligens BRA, men skal oppgis separat ved salg og taksering etter NS 3940:2023.",farge:"#6366f1"},
+  {id:23,kat:"TEK17",tittel:"Gesims- og monehøyde",tekst:"Gesimshøyde: høyde til skjæringen mellom yttervegg og takflate, målt fra planert terrengs gjennomsnittsniva. Monehøyde: høyde til skjæringen mellom to skra takflater. Uten reguleringsplan: maks gesims 8 m, maks mone 9 m. Avstand til nabogrense = halvparten av gesimshøyde, min 4 m.",farge:"#6366f1"},
   {id:24,kat:"TEK17",tittel:"NS 3940:2012 vs 2023",tekst:"TEK17 refererer fortsatt til NS 3940:2012 for byggesaker og prosjektering. NS 3940:2023 gjelder for salg, taksering og markedsforing fra 1. januar 2024. Ved beregning av grad av utnytting brukes den forskriften og NS-versjonen som gjaldt da arealplanen ble godkjent.",farge:"#6366f1"},
-  {id:25,kat:"BRA-i",tittel:"Kjeller og loft",tekst:"Kjeller og loft er maleverdig dersom fri hoyde er minst 1,90 m og bredden er minst 0,60 m. Arealet males fra der hoydekravet er oppfylt. Uinnredet loft og kald kjeller regnes normalt som sekundaerareal. Innredet kjellerstue eller loftstue med takhøyde over 2,4 m regnes som rom for varig opphold.",farge:"#3b82f6"},
+  {id:25,kat:"BRA-i",tittel:"Kjeller og loft",tekst:"Kjeller og loft er måleverdig dersom fri høyde er minst 1,90 m og bredden er minst 0,60 m. Arealet måles fra der høydekravet er oppfylt. Uinnredet loft og kald kjeller regnes normalt som sekundærareal. Innredet kjellerstue eller loftstue med takhøyde over 2,4 m regnes som rom for varig opphold.",farge:"#3b82f6"},
   {id:26,kat:"TEK17",tittel:"Klimagassregnskap",tekst:"TEK17 § 17-1 krever klimagassregnskap for boligblokker og yrkesbygg fra 1. juli 2022 (NS 3720:2018). Småhus er foreløpig unntatt. Regnskapet skal inkludere modulene A1–A3, A4, B2 og B4 med 50 års beregningsperiode. Nye grenseverdier per m² BTA er under innføring.",farge:"#059669"},
   {id:27,kat:"TEK17",tittel:"DK-grenseverdi for klimagass",tekst:"Danmark innførte i 2023 en grenseverdi på 12 kg CO₂e/m²/år for bygg over 1000 m². Denne grensen inkluderer både materialutslipp og energibruk i drift. Norge forventes å innføre tilsvarende krav. Estimater for kun materialer (A1–A3) er vesentlig lavere enn denne grensen.",farge:"#059669"},
 ];
@@ -75,10 +75,10 @@ const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,types,
       <div style={{textAlign:"right",fontSize:11,color:brutto>0?MU:LI}}>{brutto?brutto.toFixed(2):"--"}</div>
       <button onClick={()=>onDelete(id)} disabled={!canDelete} style={{background:"none",border:"none",cursor:canDelete?"pointer":"default",color:canDelete?LI:"#ddd",fontSize:16,padding:0,lineHeight:1}}>{"×"}</button>
     </div>
-    {showHeight&&hLow&&<div style={{padding:"2px 12px 6px",fontSize:11,color:RE,fontWeight:500,gridColumn:"1/-1"}}>Arealet er ikke maleverdig — takhøyde under 1,9 m.</div>}
+    {showHeight&&hLow&&<div style={{padding:"2px 12px 6px",fontSize:11,color:RE,fontWeight:500,gridColumn:"1/-1"}}>Arealet er ikke måleverdig — takhøyde under 1,9 m.</div>}
     {showHeight&&!hLow&&hWarn24&&<div style={{padding:"2px 12px 6px",fontSize:11,color:AM,fontWeight:500,gridColumn:"1/-1"}}>Minstekrav for varig opphold er 2,4 m (TEK17).</div>}
     {showHeight&&!hLow&&hWarn22&&<div style={{padding:"2px 12px 6px",fontSize:11,color:AM,fontWeight:500,gridColumn:"1/-1"}}>Minstekrav for {tp.toLowerCase()} er 2,2 m (TEK17).</div>}
-    {pf(bt)>0&&pf(bt)<0.6&&<div style={{padding:"2px 12px 6px",fontSize:11,color:RE,fontWeight:500,gridColumn:"1/-1"}}>Bredden er under 0,6 m — arealet er ikke maleverdig.</div>}
+    {pf(bt)>0&&pf(bt)<0.6&&<div style={{padding:"2px 12px 6px",fontSize:11,color:RE,fontWeight:500,gridColumn:"1/-1"}}>Bredden er under 0,6 m — arealet er ikke måleverdig.</div>}
     </>
   );
 });
@@ -105,7 +105,7 @@ const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,types,co
         <span style={{fontSize:12,color:MU}}>Netto: <b style={{color:netto>0?col:LI}}>{netto?netto.toFixed(2):"--"} m{"²"}</b></span>
         {hWarn24&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,4 m for varig opphold</span>}
         {hWarn22&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,2 m for {tp.toLowerCase()}</span>}
-        {hLow&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Ikke maleverdig (under 1,9 m)</span>}
+        {hLow&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Ikke måleverdig (under 1,9 m)</span>}
         {pf(bt)>0&&pf(bt)<0.6&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Bredde under 0,6 m</span>}
       </div>
     </div>
@@ -219,7 +219,7 @@ const BYATable=memo(function BYATable({rows,onCommit,onDelete,onAdd,isMobile}){
   </div>);
 });
 
-const NAV=[{id:"dash",label:"Dashboard"},{id:"bra",label:"BRA"},{id:"bya",label:"BYA"},{id:"ugrad",label:"U-grad"},{id:"regler",label:"Regelverk"},{id:"rapport",label:"Last ned rapport"},{id:"klima",label:"Klimagass (beta)"}];
+const NAV=[{id:"dash",label:"Oversikt"},{id:"bra",label:"BRA"},{id:"bya",label:"BYA"},{id:"ugrad",label:"U-grad"},{id:"regler",label:"Regelverk"},{id:"rapport",label:"Rapport"},{id:"klima",label:"Klimagass"}];
 
 // ════════════════════════════════════════════════════════
 // LANDING PAGE
@@ -421,12 +421,12 @@ const PageRegler=memo(function PageRegler(){
   const[q,setQ]=useState("");const[kat,setKat]=useState("Alle");
   const kats=["Alle","BRA-i","BRA-b","BRA-e","BYA","U-grad","Avstand","TEK17"];
   const filtered=useMemo(()=>REGLER.filter(r=>(kat==="Alle"||r.kat===kat)&&(!q||r.tittel.toLowerCase().includes(q.toLowerCase())||r.tekst.toLowerCase().includes(q.toLowerCase()))),[q,kat]);
-  return(<div><div style={{marginBottom:20}}><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>Regelverk</div><div style={{fontSize:13,color:MU}}>Sok i byggeregler og normer.</div></div><div style={{display:"flex",gap:10,marginBottom:16,flexWrap:"wrap",alignItems:"center"}}><input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="Sok i regelverk..." style={{flex:1,minWidth:180,padding:"9px 14px",border:"1px solid "+BOR,borderRadius:9,fontSize:13,background:W,color:TX,outline:"none",boxSizing:"border-box"}}/><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{kats.map(k=><button key={k} onClick={()=>setKat(k)} style={{padding:"7px 13px",borderRadius:8,border:"1px solid "+(kat===k?BL:BOR),background:kat===k?BLL:W,color:kat===k?BL:MU,fontSize:12,cursor:"pointer",fontWeight:kat===k?600:400}}>{k}</button>)}</div></div>{filtered.length===0?<div style={{textAlign:"center",padding:"40px",color:LI,fontSize:13}}>Ingen resultater.</div>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>{filtered.map(r=><div key={r.id} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 18px 16px",borderLeft:"3px solid "+r.farge}}><div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,marginBottom:8}}><div style={{fontSize:13,fontWeight:700,color:TX}}>{r.tittel}</div><Badge label={r.kat} col={r.farge}/></div><div style={{fontSize:13,color:MU,lineHeight:1.7}}>{r.tekst}</div></div>)}</div>}</div>);
+  return(<div><div style={{marginBottom:20}}><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>Regelverk</div><div style={{fontSize:13,color:MU}}>Søk i byggeregler og normer.</div></div><div style={{display:"flex",gap:10,marginBottom:16,flexWrap:"wrap",alignItems:"center"}}><input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="Søk i regelverk..." style={{flex:1,minWidth:180,padding:"9px 14px",border:"1px solid "+BOR,borderRadius:9,fontSize:13,background:W,color:TX,outline:"none",boxSizing:"border-box"}}/><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{kats.map(k=><button key={k} onClick={()=>setKat(k)} style={{padding:"7px 13px",borderRadius:8,border:"1px solid "+(kat===k?BL:BOR),background:kat===k?BLL:W,color:kat===k?BL:MU,fontSize:12,cursor:"pointer",fontWeight:kat===k?600:400}}>{k}</button>)}</div></div>{filtered.length===0?<div style={{textAlign:"center",padding:"40px",color:LI,fontSize:13}}>Ingen resultater.</div>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>{filtered.map(r=><div key={r.id} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 18px 16px",borderLeft:"3px solid "+r.farge}}><div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,marginBottom:8}}><div style={{fontSize:13,fontWeight:700,color:TX}}>{r.tittel}</div><Badge label={r.kat} col={r.farge}/></div><div style={{fontSize:13,color:MU,lineHeight:1.7}}>{r.tekst}</div></div>)}</div>}</div>);
 });
 
 const PageDash=memo(function PageDash({totBRA,totBTA,totBYA,ugrad,ugCol,ugOk,onGo}){
-  const sc=[{id:"bra",label:"BRA Kalkulator",sub:"Beregn bruksareal",col:BL},{id:"bya",label:"BYA Kalkulator",sub:"Beregn bebygd areal",col:AM},{id:"ugrad",label:"U-grad",sub:"Kontroller utnyttelsesgrad",col:GR},{id:"klima",label:"Klimagass (beta)",sub:"Forenklet utslippsindikator",col:"#059669"},{id:"regler",label:"Regelverk",sub:"TEK17 og NS 3940",col:"#0891b2"},{id:"rapport",label:"Last ned rapport",sub:"Generer PDF-rapport",col:PU}];
-  return(<div><div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:4}}>Dashboard</div><div style={{fontSize:13,color:MU}}>Oversikt over dine beregninger og verktoy.</div></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:14,marginBottom:24}}><KPI label="Total BRA" value={totBRA>0?totBRA.toFixed(1)+" m²":"--"} sub="Netto bruksareal"/><KPI label="Total BYA" value={totBYA>0?totBYA.toFixed(1)+" m²":"--"} sub="Bebygd areal"/><KPI label="U-grad" value={ugrad!==null?ugrad.toFixed(1)+"%":"--"} sub={ugOk===true?"Innenfor plan":ugOk===false?"Overskrider plan":"Ikke beregnet"}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:14}}>{sc.map(s=><div key={s.id} onClick={()=>onGo(s.id)} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.1)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.05)"}><div style={{width:40,height:40,borderRadius:10,background:s.col+"18",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><div style={{width:16,height:16,borderRadius:4,background:s.col}}/></div><div><div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:2}}>{s.label}</div><div style={{fontSize:12,color:MU}}>{s.sub}</div></div><div style={{marginLeft:"auto",color:LI,fontSize:18}}>{"→"}</div></div>)}</div></div>);
+  const sc=[{id:"bra",label:"BRA-kalkulator",sub:"Beregn bruksareal",col:BL},{id:"bya",label:"BYA-kalkulator",sub:"Beregn bebygd areal",col:AM},{id:"ugrad",label:"Utnyttelsesgrad",sub:"Kontroller mot reguleringsplan",col:GR},{id:"klima",label:"Klimagass",sub:"Forenklet utslippsindikator",col:"#059669"},{id:"regler",label:"Regelverk",sub:"TEK17 og NS 3940",col:"#0891b2"},{id:"rapport",label:"Rapport",sub:"Last ned PDF-rapport",col:PU}];
+  return(<div><div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:4}}>Oversikt</div><div style={{fontSize:13,color:MU}}>Oversikt over dine beregninger og verktøy.</div></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:14,marginBottom:24}}><KPI label="Total BRA" value={totBRA>0?totBRA.toFixed(1)+" m²":"--"} sub="Netto bruksareal"/><KPI label="Total BYA" value={totBYA>0?totBYA.toFixed(1)+" m²":"--"} sub="Bebygd areal"/><KPI label="U-grad" value={ugrad!==null?ugrad.toFixed(1)+"%":"--"} sub={ugOk===true?"Innenfor plan":ugOk===false?"Overskrider plan":"Ikke beregnet"}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:14}}>{sc.map(s=><div key={s.id} onClick={()=>onGo(s.id)} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.1)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.05)"}><div style={{width:40,height:40,borderRadius:10,background:s.col+"18",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><div style={{width:16,height:16,borderRadius:4,background:s.col}}/></div><div><div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:2}}>{s.label}</div><div style={{fontSize:12,color:MU}}>{s.sub}</div></div><div style={{marginLeft:"auto",color:LI,fontSize:18}}>{"→"}</div></div>)}</div></div>);
 });
 
 const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,totTBA,commitRI,commitRB,commitRE,commitKL,commitTBA,deleteRI,deleteRB,deleteRE,deleteKL,deleteTBA,addRI,addRB,addRE,addKL,addTBA,onGo,isMobile}){
@@ -437,7 +437,7 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
 
   return(<div>
     <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>BRA — Bruksareal</div><div style={{fontSize:13,color:MU}}>Lengde x bredde per rom. Velg etasje per rom i BRA-i.</div></div><Btn label="Neste: BYA" onClick={()=>onGo("bya")} primary small/></div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BRA" value={totBRA.toFixed(2)+" m²"} sub="netto"/><KPI label="BRA-i" value={totBRAi.toFixed(2)+" m²"} sub="internt"/><KPI label="BRA-b" value={totBRAb.toFixed(2)+" m²"} sub="balkong"/><KPI label="BRA-e" value={totBRAe.toFixed(2)+" m²"} sub="eksternt"/><KPI label="Kjeller/Loft" value={totKL>0?totKL.toFixed(2)+" m²":"--"} sub="maleverdig"/><KPI label="TBA" value={totTBA>0?totTBA.toFixed(2)+" m²":"--"} sub="ikke i BRA"/></div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BRA" value={totBRA.toFixed(2)+" m²"} sub="netto"/><KPI label="BRA-i" value={totBRAi.toFixed(2)+" m²"} sub="internt"/><KPI label="BRA-b" value={totBRAb.toFixed(2)+" m²"} sub="balkong"/><KPI label="BRA-e" value={totBRAe.toFixed(2)+" m²"} sub="eksternt"/><KPI label="Kjeller/Loft" value={totKL>0?totKL.toFixed(2)+" m²":"--"} sub="måleverdig"/><KPI label="TBA" value={totTBA>0?totTBA.toFixed(2)+" m²":"--"} sub="ikke i BRA"/></div>
 
     {hasFloors&&<div style={{background:W,borderRadius:12,border:"1px solid "+BOR,padding:"14px 18px",marginBottom:14,boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
       <div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:10}}>BRA-i per etasje</div>
@@ -450,12 +450,12 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
     <RoomTable rows={rE} onCommit={commitRE} onDelete={deleteRE} onAdd={addRE} types={ROM_E} col={PU} label="BRA-e" showHeight={true} isMobile={isMobile}/>
     {/* Kjeller/Loft section */}
     <div style={{padding:"10px 14px",background:"#eef2ff",border:"1px solid #c7d2fe",borderRadius:8,marginBottom:8,fontSize:12,color:"#4338ca",lineHeight:1.5}}>
-      <b>Kjeller og Loft</b> — Maleverdig areal krever fri hoyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"²"}</b>
+      <b>Kjeller og Loft</b> — Måleverdig areal krever fri høyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"²"}</b>
     </div>
     <RoomTable rows={kl} onCommit={commitKL} onDelete={deleteKL} onAdd={addKL} types={ROM_KL} col={"#6366f1"} label="Kjeller/Loft" showHeight={true} isMobile={isMobile}/>
     {/* TBA section */}
     <RoomTable rows={tba} onCommit={commitTBA} onDelete={deleteTBA} onAdd={addTBA} types={ROM_TBA} col="#0891b2" label="TBA (telles IKKE i BRA)" isMobile={isMobile}/>
-    {totTBA>0&&<div style={{padding:"10px 14px",background:"#ecfeff",border:"1px solid #a5f3fc",borderRadius:8,fontSize:12,color:"#155e75",marginBottom:14}}>TBA {totTBA.toFixed(2)} m{"²"} — oppgis separat, inngaar ikke i BRA.</div>}
+    {totTBA>0&&<div style={{padding:"10px 14px",background:"#ecfeff",border:"1px solid #a5f3fc",borderRadius:8,fontSize:12,color:"#155e75",marginBottom:14}}>TBA {totTBA.toFixed(2)} m{"²"} — oppgis separat, inngår ikke i BRA.</div>}
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
       <div style={{background:BLL,border:"1px solid #bfdbfe",borderRadius:12,padding:"18px 22px"}}><div style={{fontSize:10,color:BL,textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BRA (netto)</div><div style={{fontSize:28,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totBRA.toFixed(2)} <span style={{fontSize:13,fontWeight:400,color:LI}}>m{"²"}</span></div></div>
       <div style={{background:"#f5f3ff",border:"1px solid #c4b5fd",borderRadius:12,padding:"18px 22px"}}><div style={{fontSize:10,color:PU,textTransform:"uppercase",letterSpacing:".05em",fontWeight:600,marginBottom:4}}>Totalt BTA (brutto)</div><div style={{fontSize:28,fontWeight:800,color:TX,letterSpacing:"-2px",lineHeight:1}}>{totBTA.toFixed(2)} <span style={{fontSize:13,fontWeight:400,color:LI}}>m{"²"}</span></div><div style={{fontSize:11,color:MU,marginTop:4}}>KVA (veggareal): {totKVA.toFixed(2)} m{"²"}</div></div>
@@ -470,11 +470,11 @@ const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA
   const parkBYA=pf(parkering)*PARK_M2;
   const totalBYA=totBYA+parkBYA;
   return(<div>
-    <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>BYA — Bebygd areal</div><div style={{fontSize:13,color:MU}}>Utvendige mal per bygningsdel. Biloppstillingsplasser: 18 m{"²"} per plass.</div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
+    <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>BYA — Bebygd areal</div><div style={{fontSize:13,color:MU}}>Utvendige mål per bygningsdel. Biloppstillingsplasser: 18 m{"²"} per plass.</div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BYA" value={totalBYA.toFixed(2)+" m²"} sub="inkl. parkering"/><KPI label="Bygningsdeler" value={totBYA.toFixed(2)+" m²"} sub="uten parkering"/><KPI label="Parkering" value={parkBYA>0?parkBYA.toFixed(0)+" m²":"--"} sub={pf(parkering)>0?pf(parkering)+" plasser":"Ingen plasser"}/></div>
 
     <BYATable rows={bya} onCommit={commitBYA} onDelete={deleteBYA} onAdd={addBYA} isMobile={isMobile}/>
-    <div style={{padding:"10px 14px",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:8,fontSize:12,color:"#92400e",lineHeight:1.6,marginBottom:14}}>Apne carporter og andre apne konstruksjoner uten omsluttende vegger har ikke malbart BRA eller BTA. De skal normalt kun fores med BYA. Carport uten omsluttende vegger skal ikke regnes som BRA.</div>
+    <div style={{padding:"10px 14px",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:8,fontSize:12,color:"#92400e",lineHeight:1.6,marginBottom:14}}>Åpne carporter og andre åpne konstruksjoner uten omsluttende vegger har ikke målbart BRA eller BTA. De skal normalt kun føres med BYA. Carport uten omsluttende vegger skal ikke regnes som BRA.</div>
 
     {/* Parking section */}
     <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",marginBottom:14}}>
@@ -511,7 +511,7 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
     <Card style={{marginBottom:14}}>
       <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Reguleringsplan og tomtedata</div>
       <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:14,marginBottom:14}}>
-        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Tomteareal</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={tomte} onChange={e=>setTomte(e.target.value)} placeholder="600" style={{padding:"8px 12px",border:"1px solid "+(ugTomt>0?BOR:RE),borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"²"}</span></div>{!ugTomt&&<div style={{fontSize:11,color:RE,marginTop:4}}>Tomteareal ma vaere storre enn 0.</div>}</div>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Tomteareal</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={tomte} onChange={e=>setTomte(e.target.value)} placeholder="600" style={{padding:"8px 12px",border:"1px solid "+(ugTomt>0?BOR:RE),borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"²"}</span></div>{!ugTomt&&<div style={{fontSize:11,color:RE,marginTop:4}}>Tomteareal må være større enn 0.</div>}</div>
         <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Maks tillatt</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="text" inputMode="decimal" value={ugMaks} onChange={e=>setUgMaks(e.target.value)} placeholder="30" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>%/m{"²"}</span></div></div>
         <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Planen bruker</div><select value={ugType} onChange={e=>setUgType(e.target.value)} style={{padding:"8px 12px",border:"1px solid "+BL,borderRadius:8,fontSize:13,background:BLL,color:BL,width:"100%",boxSizing:"border-box",outline:"none",fontWeight:600,cursor:"pointer"}}><option value="pctbya">%-BYA</option><option value="pctbra">%-BRA</option><option value="bya">BYA (m{"²"})</option><option value="bra">BRA (m{"²"})</option><option value="manuelt">Manuelt</option></select><div style={{fontSize:10,color:BL,marginTop:4}}>Velg metode fra reguleringsplanen.</div></div>
       </div>
@@ -550,7 +550,7 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
             <div style={{marginTop:12}}><div style={{marginBottom:4,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0%</span><span style={{color:statusOk===true?GR:statusOk===false?RE:LI}}>Maks: {tillatt}%</span><span>100%</span></div><div style={{background:"#f0f2f5",borderRadius:20,height:14,position:"relative",overflow:"hidden"}}><div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(faktisk,100)+"%",background:statusOk===true?GR:statusOk===false?RE:AM,borderRadius:20,transition:"width .5s"}}/>{tillatt>0&&<div style={{position:"absolute",left:Math.min(tillatt,100)+"%",top:0,height:"100%",width:3,background:statusOk===true?GR:RE,opacity:.8}}/>}</div></div>
           )}
         </Card>
-      ):(!ugTomt?null:<Card style={{marginBottom:14}}><div style={{textAlign:"center",padding:20,color:LI,fontSize:13}}>Legg inn maks tillatt verdi for a se status.</div></Card>);
+      ):(!ugTomt?null:<Card style={{marginBottom:14}}><div style={{textAlign:"center",padding:20,color:LI,fontSize:13}}>Legg inn maks tillatt verdi for å se status.</div></Card>);
     })()}
 
     {/* %-BYA vs %-BRA comparison */}
@@ -739,9 +739,24 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       // ── BYA ──
       if(totalBYA>0){
         section("BYA – Bebygd areal",[245,158,11]);
-        doc.setFont("helvetica","normal");doc.setFontSize(8);gray(50);
-        if(byaRows.length>0){byaRows.forEach(r=>{const{bya:bv}=byaBYA(r.l,r.b,r.v,r.type);if(bv>0){cp(6);doc.text(r.type,mg+4,y+3.5);doc.setFont("helvetica","bold");doc.setTextColor(245,158,11);doc.text(bv.toFixed(2)+" m²",mg+cw-4,y+3.5,{align:"right"});doc.setFont("helvetica","normal");gray(50);ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});}
-        if(parkBYA>0){cp(8);doc.setFillColor(238,242,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Parkering ("+pf(parkering)+" x 18 m²)",mg+4,y+5.5);doc.setFont("helvetica","bold");doc.text(parkBYA.toFixed(0)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=10;}
+        if(byaRows.length>0){
+          // Table header
+          doc.setFillColor(248,250,252);doc.rect(mg,y,cw,5,"F");doc.setFont("helvetica","bold");doc.setFontSize(6.5);gray(160);
+          const bCols=[mg+2,mg+42,mg+62,mg+82,mg+102,mg+128,mg+155];
+          ["TYPE","L (m)","B (m)","VEGG (m)","NETTO","BYA",""].forEach((h,i)=>doc.text(h,bCols[i],y+3.5));y+=6;
+          doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
+          byaRows.forEach(r=>{const{bya:bv,netto:nv,f}=byaBYA(r.l,r.b,r.v,r.type);if(bv>0||pf(r.l)>0){cp(6);
+            doc.text(r.type,bCols[0],y+3.5);
+            doc.text(pf(r.l)>0?pf(r.l).toFixed(2):"–",bCols[1],y+3.5);
+            doc.text(pf(r.b)>0?pf(r.b).toFixed(2):"–",bCols[2],y+3.5);
+            doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",bCols[3],y+3.5);
+            doc.text(nv>0?nv.toFixed(2):"–",bCols[4],y+3.5);
+            doc.setFont("helvetica","bold");doc.setTextColor(245,158,11);doc.text(bv>0?bv.toFixed(2):"–",bCols[5],y+3.5);
+            if(f<1&&bv>0){doc.setFontSize(6);gray(130);doc.text("50 %",bCols[6],y+3.5);doc.setFontSize(7.5);}
+            doc.setFont("helvetica","normal");gray(50);
+            ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});y+=2;
+        }
+        if(parkBYA>0){cp(8);doc.setFillColor(238,242,255);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(99,102,241);doc.text("Parkering ("+pf(parkering)+" × 18 m²)",mg+4,y+5.5);doc.setFont("helvetica","bold");doc.text(parkBYA.toFixed(0)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=10;}
         doc.setFillColor(255,251,235);doc.roundedRect(mg,y,cw,8,1.5,1.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(146,64,14);doc.text("Totalt BYA",mg+4,y+5.5);doc.text(totalBYA.toFixed(2)+" m²",mg+cw-4,y+5.5,{align:"right"});y+=14;
       }
 
@@ -787,7 +802,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
   },[totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,klRows,totTBA,tbaRows,totBYA,totalBYA,parkBYA,parkering,ugrad,ugOk,ugMaksN,rI,rB,rE,byaRows,datoStr,today,prosjekt,adresse,tiltakshaver,tomteAreal,klimaType]);
 
   return(<div>
-    <div style={{marginBottom:20}}><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>Last ned rapport</div><div style={{fontSize:13,color:MU}}>Generer en PDF-rapport.</div></div>
+    <div style={{marginBottom:20}}><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>Rapport</div><div style={{fontSize:13,color:MU}}>Last ned en PDF-rapport med alle beregninger.</div></div>
     {!hasData?<Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:TX,marginBottom:6}}>Ingen beregninger</div><div style={{fontSize:13,color:MU}}>Legg inn data i BRA/BYA-kalkulatorene.</div></div></Card>:(
       <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 320px",gap:16,alignItems:"start"}}>
         <Card>
@@ -809,7 +824,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           <button onClick={generatePDF} disabled={generating} style={{width:"100%",padding:"14px 24px",background:generating?"#93c5fd":"linear-gradient(135deg,"+BL+",#1d4ed8)",color:W,border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:generating?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 14px rgba(59,130,246,0.3)"}}>{generating?<><div style={{width:18,height:18,border:"2px solid rgba(255,255,255,0.3)",borderTopColor:W,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/>Genererer...</>:<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Last ned PDF</>}</button>
           <style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style>
         </Card>
-        {!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:12}}>Rapporten inneholder</div>{["Prosjektinfo","BRA netto og brutto per rom","Veggtykkelse per rom","Etasjefordeling","Takhøyde 2,4m/2,2m (TEK17)","Kjeller/Loft (0,6x0,6m krav)","TBA (terrasse/balkong)","BYA inkl. parkering","%-BYA vs %-BRA","Klimagassindikator (TEK17 § 17-1)","NS 3940:2012/2023 info"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:GR+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:MU}}>{item}</span></div>)}</Card></div>}
+        {!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:12}}>Rapporten inneholder</div>{["Prosjektinfo","BRA netto og brutto per rom","Veggtykkelse per rom","Etasjefordeling med delsummer","Takhøydekontroll (TEK17)","Kjeller/Loft (måleverdigkrav)","TBA (terrasse/balkong)","BYA med lengde, bredde og vegg","Parkering (biloppstillingsplasser)","%-BYA vs %-BRA","Klimagassindikator","NS 3940:2023 / TEK17"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:GR+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:MU}}>{item}</span></div>)}</Card></div>}
       </div>
     )}
   </div>);
@@ -909,7 +924,7 @@ export default function App(){
 
   // ── Delete project ──
   const deleteProject=useCallback((id)=>{
-    if(projects.length<=1){alert("Du ma ha minst ett prosjekt.");return;}
+    if(projects.length<=1){alert("Du må ha minst ett prosjekt.");return;}
     if(!window.confirm("Slette dette prosjektet?"))return;
     setProjects(prev=>{
       const updated=prev.filter(p=>p.id!==id);saveProjects(updated);
@@ -992,7 +1007,8 @@ export default function App(){
 
       <nav style={{flex:1,padding:"12px 10px",overflowY:"auto"}}><div style={{fontSize:10,color:LI,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"4px 10px 8px"}}>Meny</div>{NAV.map(({id,label})=>{const active=tab===id;return<button key={id} onClick={()=>go(id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:9,border:"none",cursor:"pointer",marginBottom:2,background:active?BLL:"transparent",color:active?BL:MU,fontWeight:active?600:400,fontSize:13,textAlign:"left"}}>{label}{active&&<div style={{marginLeft:"auto",width:6,height:6,borderRadius:"50%",background:BL}}/>}</button>;})}</nav>
       <div style={{padding:"14px 16px",borderTop:"1px solid "+BOR}}>
-        <div style={{fontSize:10,color:LI}}>NS 3940:2023 | TEK17</div>
+        <div style={{fontSize:10,color:LI}}>NS 3940:2023 · TEK17</div>
+        <div style={{fontSize:9,color:LI,marginTop:4}}>Laget av Hamim Ihrari · Fagskolen Oslo</div>
       </div>
     </div>
   );}
@@ -1006,7 +1022,7 @@ export default function App(){
       {mob&&<div style={{position:"fixed",inset:0,zIndex:50,display:"flex"}}><div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.3)"}} onClick={()=>setMob(false)}/><div style={{position:"relative",zIndex:1,width:220,height:"100vh"}}><SideNav/></div></div>}
       <div style={{flex:1,display:"flex",flexDirection:"column",minWidth:0}}>
         <div style={{background:W,borderBottom:"1px solid "+BOR,padding:"13px 22px",display:"flex",alignItems:"center",gap:14,position:"sticky",top:0,zIndex:10,boxShadow:"0 1px 2px rgba(0,0,0,0.04)"}}>
-          <button className="hamBtn" onClick={()=>setMob(!mob)} style={{display:"none",background:"none",border:"none",cursor:"pointer",color:MU,padding:4,fontSize:20}}>{"\u2630"}</button>
+          <button className="hamBtn" onClick={()=>setMob(!mob)} style={{display:"none",background:"none",border:"none",cursor:"pointer",color:MU,padding:4,fontSize:20}}>{"☰"}</button>
           <div style={{fontSize:16,fontWeight:700,color:TX,flexShrink:0}}>{NAV.find(n=>n.id===tab)?.label}</div>
           <div style={{fontSize:12,color:LI,marginLeft:4}}>{proj.name}</div>
           <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8}}>
@@ -1015,7 +1031,7 @@ export default function App(){
           </div>
         </div>
         <main style={{flex:1,padding:isMobile?"16px":"24px",overflowY:"auto"}}>{renderPage()}</main>
-        <div style={{padding:"10px 22px",borderTop:"1px solid "+BOR,background:W,fontSize:11,color:LI,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:4}}><span>ByggKalk Pro  NS 3940:2023  TEK17  DiBK</span><span>Data lagres lokalt</span></div>
+        <div style={{padding:"10px 22px",borderTop:"1px solid "+BOR,background:W,fontSize:11,color:LI,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:4}}><span>ByggKalk Pro · NS 3940:2023 · TEK17 · Hamim Ihrari, Fagskolen Oslo</span><span>Data lagres lokalt i nettleseren</span></div>
       </div>
     </div>
   );
