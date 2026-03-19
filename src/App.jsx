@@ -514,11 +514,15 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
 });
 
 // ════════════════════════════════════════════════════════
-// LOCALSTORAGE helpers
+// LOCALSTORAGE — multi-project support
 // ════════════════════════════════════════════════════════
-const STORAGE_KEY="byggkalk_data_v1";
-const saveData=(data)=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){console.warn("Kunne ikke lagre:",e);}};
-const loadData=()=>{try{const d=localStorage.getItem(STORAGE_KEY);return d?JSON.parse(d):null;}catch(e){return null;}};
+const PROJECTS_KEY="byggkalk_projects_v1";
+const ACTIVE_KEY="byggkalk_active_v1";
+const emptyProject=()=>({id:Date.now().toString(),name:"Nytt prosjekt",rI:[],rB:[],rE:[],kl:[],tba:[],bya:[],parkering:"",tomte:"",ugType:"bya",ugMan:"",ugMaks:""});
+const loadProjects=()=>{try{const d=localStorage.getItem(PROJECTS_KEY);return d?JSON.parse(d):null;}catch{return null;}};
+const saveProjects=(projects)=>{try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));}catch(e){console.warn(e);}};
+const loadActiveId=()=>{try{return localStorage.getItem(ACTIVE_KEY)||null;}catch{return null;}};
+const saveActiveId=(id)=>{try{localStorage.setItem(ACTIVE_KEY,id);}catch{}};
 
 // ════════════════════════════════════════════════════════
 // APP
@@ -526,39 +530,102 @@ const loadData=()=>{try{const d=localStorage.getItem(STORAGE_KEY);return d?JSON.
 export default function App(){
   const[tab,setTab]=useState("dash");const[mob,setMob]=useState(false);const isMobile=useIsMobile();
 
-  // Load saved data on mount
-  const saved=useMemo(()=>loadData(),[]);
-  const[rI,setRI]=useState(saved?.rI||[]);const[rB,setRB]=useState(saved?.rB||[]);const[rE,setRE]=useState(saved?.rE||[]);const[kl,setKL]=useState(saved?.kl||[]);const[tba,setTBA]=useState(saved?.tba||[]);const[bya,setBya]=useState(saved?.bya||[]);
-  const[parkering,setParkering]=useState(saved?.parkering||"");
-  const[tomte,setTomte]=useState(saved?.tomte||"");const[ugType,setUgType]=useState(saved?.ugType||"bya");const[ugMan,setUgMan]=useState(saved?.ugMan||"");const[ugMaks,setUgMaks]=useState(saved?.ugMaks||"");
+  // ── Multi-project state ──
+  const initProjects=useMemo(()=>{
+    const p=loadProjects();
+    if(p&&p.length>0)return p;
+    return[emptyProject()];
+  },[]);
+  const[projects,setProjects]=useState(initProjects);
+  const[activeId,setActiveId]=useState(()=>{
+    const saved=loadActiveId();
+    if(saved&&initProjects.find(p=>p.id===saved))return saved;
+    return initProjects[0].id;
+  });
 
-  // Auto-save on every state change
+  const proj=projects.find(p=>p.id===activeId)||projects[0];
+
+  // ── Per-project data as state (synced from active project) ──
+  const[rI,setRI]=useState(proj.rI||[]);const[rB,setRB]=useState(proj.rB||[]);const[rE,setRE]=useState(proj.rE||[]);
+  const[kl,setKL]=useState(proj.kl||[]);const[tba,setTBA]=useState(proj.tba||[]);const[bya,setBya]=useState(proj.bya||[]);
+  const[parkering,setParkering]=useState(proj.parkering||"");
+  const[tomte,setTomte]=useState(proj.tomte||"");const[ugType,setUgType]=useState(proj.ugType||"bya");
+  const[ugMan,setUgMan]=useState(proj.ugMan||"");const[ugMaks,setUgMaks]=useState(proj.ugMaks||"");
+
+  // ── Auto-save active project on data change ──
   useEffect(()=>{
     const timer=setTimeout(()=>{
-      saveData({rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks});
+      setProjects(prev=>{
+        const updated=prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks}:p);
+        saveProjects(updated);saveActiveId(activeId);
+        return updated;
+      });
     },500);
     return()=>clearTimeout(timer);
-  },[rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks]);
+  },[rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,activeId]);
 
-  // Netto totals
+  // ── Switch project ──
+  const switchProject=useCallback((id)=>{
+    // Save current first
+    setProjects(prev=>{
+      const updated=prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks}:p);
+      saveProjects(updated);
+      // Load target
+      const target=updated.find(p=>p.id===id);
+      if(target){
+        setRI(target.rI||[]);setRB(target.rB||[]);setRE(target.rE||[]);
+        setKL(target.kl||[]);setTBA(target.tba||[]);setBya(target.bya||[]);
+        setParkering(target.parkering||"");setTomte(target.tomte||"");
+        setUgType(target.ugType||"bya");setUgMan(target.ugMan||"");setUgMaks(target.ugMaks||"");
+      }
+      return updated;
+    });
+    setActiveId(id);saveActiveId(id);
+  },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks]);
+
+  // ── Add new project ──
+  const addProject=useCallback(()=>{
+    const np=emptyProject();
+    setProjects(prev=>{
+      const updated=[...prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks}:p),np];
+      saveProjects(updated);return updated;
+    });
+    switchProject(np.id);
+  },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,switchProject]);
+
+  // ── Rename project ──
+  const renameProject=useCallback((id,name)=>{
+    setProjects(prev=>{const updated=prev.map(p=>p.id===id?{...p,name}:p);saveProjects(updated);return updated;});
+  },[]);
+
+  // ── Delete project ──
+  const deleteProject=useCallback((id)=>{
+    if(projects.length<=1){alert("Du ma ha minst ett prosjekt.");return;}
+    if(!window.confirm("Slette dette prosjektet?"))return;
+    setProjects(prev=>{
+      const updated=prev.filter(p=>p.id!==id);saveProjects(updated);
+      if(id===activeId){const next=updated[0];switchProject(next.id);}
+      return updated;
+    });
+  },[projects.length,activeId,switchProject]);
+
+  // ── Totals ──
   const totBRAi=rI.reduce((s,r)=>s+roomNetto(r.l,r.b),0);const totBRAb=rB.reduce((s,r)=>s+roomNetto(r.l,r.b),0);const totBRAe=rE.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
-  const totBRA=totBRAi+totBRAb+totBRAe;const totKL=kl.reduce((s,r)=>s+roomNetto(r.l,r.b),0);const totTBA=tba.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
+  const totKL=kl.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
+  const totBRA=totBRAi+totBRAb+totBRAe+totKL;
+  const totTBA=tba.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
   const totBYAbygg=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,r.v,r.type).bya,0);
-  const parkBYA=pf(parkering)*PARK_M2;
-  const totalBYA=totBYAbygg+parkBYA;
-
-  // BTA = brutto totals (BRA + veggarealet)
+  const parkBYA=pf(parkering)*PARK_M2;const totalBYA=totBYAbygg+parkBYA;
   const totBTAi=rI.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
   const totBTAb=rB.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
   const totBTAe=rE.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
-  const totBTA=totBTAi+totBTAb+totBTAe;
-  const totKVA=totBTA-totBRA; // Konstruksjons- og veggareal
-
+  const totBTA=totBTAi+totBTAb+totBTAe;const totKVA=totBTA-totBRA;
   const ugAreal=ugType==="bya"?totalBYA:ugType==="bra"?totBRA:pf(ugMan);const ugTomt=pf(tomte);
   const ugrad=ugTomt>0?(ugAreal/ugTomt)*100:null;const ugMaksN=pf(ugMaks);
   const ugOk=ugrad!==null&&ugMaksN>0?ugrad<=ugMaksN:null;
   const ugCol=ugrad===null?LI:ugOk===true?GR:ugOk===false?RE:ugrad<=30?GR:ugrad<=50?AM:RE;
 
+  // ── Callbacks ──
   const commitRI=useCallback((id,type,l,b,v,h,etasje)=>setRI(p=>p.map(r=>r.id===id?{...r,type,l,b,v,h:h||r.h||"",etasje:etasje||r.etasje||ETASJER[0]}:r)),[]);
   const commitRB=useCallback((id,type,l,b,v,h,etasje)=>setRB(p=>p.map(r=>r.id===id?{...r,type,l,b,v,h:h||r.h||"",etasje:etasje||r.etasje||""}:r)),[]);
   const commitRE=useCallback((id,type,l,b,v,h,etasje)=>setRE(p=>p.map(r=>r.id===id?{...r,type,l,b,v,h:h||r.h||"",etasje:etasje||r.etasje||""}:r)),[]);
@@ -577,15 +644,6 @@ export default function App(){
   const addBYA=useCallback(()=>setBya(p=>[...p,{id:stableId(),type:BYA_T[0],l:"",b:"",v:""}]),[]);
   const go=useCallback(id=>{setTab(id);setMob(false);},[]);
 
-  // Clear all data
-  const clearAll=useCallback(()=>{
-    if(window.confirm("Er du sikker pa at du vil slette alle data? Dette kan ikke angres.")){
-      setRI([]);setRB([]);setRE([]);setKL([]);setTBA([]);setBya([]);
-      setParkering("");setTomte("");setUgType("bya");setUgMan("");setUgMaks("");
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  },[]);
-
   const renderPage=()=>{switch(tab){
     case"dash":return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
     case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
@@ -596,13 +654,33 @@ export default function App(){
     default:return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
   }};
 
+  // ── Project switcher (editing name inline) ──
+  const[editingName,setEditingName]=useState(null);
+  const[tempName,setTempName]=useState("");
+
   function SideNav(){return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",background:W,borderRight:"1px solid "+BOR}}>
       <div style={{padding:"20px 18px 16px",borderBottom:"1px solid "+BOR}}><div style={{display:"flex",alignItems:"center",gap:10}}><div style={{width:34,height:34,borderRadius:9,background:"linear-gradient(135deg,"+BL+",#1d4ed8)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,fontWeight:800,color:W,flexShrink:0}}>B</div><div style={{fontSize:13,fontWeight:700,color:TX}}>ByggKalk Pro</div></div></div>
+
+      {/* Project switcher */}
+      <div style={{padding:"10px 10px 6px",borderBottom:"1px solid "+BOR}}>
+        <div style={{fontSize:10,color:LI,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"2px 10px 6px"}}>Prosjekter</div>
+        {projects.map(p=>(
+          <div key={p.id} style={{display:"flex",alignItems:"center",gap:4,marginBottom:3}}>
+            {editingName===p.id?(
+              <input autoFocus value={tempName} onChange={e=>setTempName(e.target.value)} onBlur={()=>{renameProject(p.id,tempName||"Uten navn");setEditingName(null);}} onKeyDown={e=>{if(e.key==="Enter"){renameProject(p.id,tempName||"Uten navn");setEditingName(null);}}} style={{flex:1,padding:"5px 8px",border:"1px solid "+BL,borderRadius:6,fontSize:12,background:W,color:TX,outline:"none"}}/>
+            ):(
+              <button onClick={()=>switchProject(p.id)} onDoubleClick={()=>{setEditingName(p.id);setTempName(p.name);}} style={{flex:1,padding:"6px 10px",borderRadius:7,border:p.id===activeId?"1px solid "+BL:"1px solid transparent",background:p.id===activeId?BLL:"transparent",color:p.id===activeId?BL:MU,fontSize:12,cursor:"pointer",textAlign:"left",fontWeight:p.id===activeId?600:400,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</button>
+            )}
+            {projects.length>1&&<button onClick={()=>deleteProject(p.id)} style={{background:"none",border:"none",color:LI,cursor:"pointer",fontSize:14,padding:"2px 4px",flexShrink:0}} title="Slett">{"\u00D7"}</button>}
+          </div>
+        ))}
+        <button onClick={addProject} style={{width:"100%",padding:"6px",background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:6,color:GR,fontSize:11,cursor:"pointer",fontWeight:500,marginTop:4}}>+ Nytt prosjekt</button>
+      </div>
+
       <nav style={{flex:1,padding:"12px 10px",overflowY:"auto"}}><div style={{fontSize:10,color:LI,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:"4px 10px 8px"}}>Meny</div>{NAV.map(({id,label})=>{const active=tab===id;return<button key={id} onClick={()=>go(id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:9,border:"none",cursor:"pointer",marginBottom:2,background:active?BLL:"transparent",color:active?BL:MU,fontWeight:active?600:400,fontSize:13,textAlign:"left"}}>{label}{active&&<div style={{marginLeft:"auto",width:6,height:6,borderRadius:"50%",background:BL}}/>}</button>;})}</nav>
       <div style={{padding:"14px 16px",borderTop:"1px solid "+BOR}}>
-        <div style={{fontSize:10,color:LI,marginBottom:8}}>NS 3940:2023 | TEK17</div>
-        <button onClick={clearAll} style={{width:"100%",padding:"6px",background:"#fef2f2",border:"1px solid #fecaca",borderRadius:6,color:RE,fontSize:11,cursor:"pointer",fontWeight:500}}>Slett alle data</button>
+        <div style={{fontSize:10,color:LI}}>NS 3940:2023 | TEK17</div>
       </div>
     </div>
   );}
@@ -610,19 +688,20 @@ export default function App(){
   return(
     <div style={{display:"flex",fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",background:BG,minHeight:"100vh"}}>
       <style>{"*{box-sizing:border-box;margin:0;padding:0;}input:focus,select:focus{outline:none;border-color:"+BL+"!important;}input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}input[type=number]{-moz-appearance:textfield;}::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#e5e7eb;border-radius:4px;}@media(max-width:860px){.deskside{display:none!important;}.hamBtn{display:flex!important;}.topbadges{display:none!important;}}"}</style>
-      <div className="deskside" style={{width:210,flexShrink:0,height:"100vh",position:"sticky",top:0}}><SideNav/></div>
-      {mob&&<div style={{position:"fixed",inset:0,zIndex:50,display:"flex"}}><div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.3)"}} onClick={()=>setMob(false)}/><div style={{position:"relative",zIndex:1,width:210,height:"100vh"}}><SideNav/></div></div>}
+      <div className="deskside" style={{width:220,flexShrink:0,height:"100vh",position:"sticky",top:0}}><SideNav/></div>
+      {mob&&<div style={{position:"fixed",inset:0,zIndex:50,display:"flex"}}><div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.3)"}} onClick={()=>setMob(false)}/><div style={{position:"relative",zIndex:1,width:220,height:"100vh"}}><SideNav/></div></div>}
       <div style={{flex:1,display:"flex",flexDirection:"column",minWidth:0}}>
         <div style={{background:W,borderBottom:"1px solid "+BOR,padding:"13px 22px",display:"flex",alignItems:"center",gap:14,position:"sticky",top:0,zIndex:10,boxShadow:"0 1px 2px rgba(0,0,0,0.04)"}}>
           <button className="hamBtn" onClick={()=>setMob(!mob)} style={{display:"none",background:"none",border:"none",cursor:"pointer",color:MU,padding:4,fontSize:20}}>{"\u2630"}</button>
           <div style={{fontSize:16,fontWeight:700,color:TX,flexShrink:0}}>{NAV.find(n=>n.id===tab)?.label}</div>
+          <div style={{fontSize:12,color:LI,marginLeft:4}}>{proj.name}</div>
           <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8}}>
             <div className="topbadges" style={{display:"flex",gap:6}}>{totBRA>0&&<Badge label={"BRA "+totBRA.toFixed(1)} col={BL}/>}{totBTA>0&&<Badge label={"BTA "+totBTA.toFixed(1)} col={PU}/>}{totalBYA>0&&<Badge label={"BYA "+totalBYA.toFixed(1)} col={AM}/>}{ugrad!==null&&<Badge label={"U "+ugrad.toFixed(1)+"%"} col={ugCol}/>}</div>
             <div style={{width:32,height:32,borderRadius:"50%",background:"linear-gradient(135deg,"+BL+","+PU+")",display:"flex",alignItems:"center",justifyContent:"center",color:W,fontSize:13,fontWeight:700,flexShrink:0}}>B</div>
           </div>
         </div>
         <main style={{flex:1,padding:isMobile?"16px":"24px",overflowY:"auto"}}>{renderPage()}</main>
-        <div style={{padding:"10px 22px",borderTop:"1px solid "+BOR,background:W,fontSize:11,color:LI,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:4}}><span>ByggKalk Pro  NS 3940:2023  TEK17  DiBK</span><span>Data lagres lokalt i nettleseren</span></div>
+        <div style={{padding:"10px 22px",borderTop:"1px solid "+BOR,background:W,fontSize:11,color:LI,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:4}}><span>ByggKalk Pro  NS 3940:2023  TEK17  DiBK</span><span>Data lagres lokalt</span></div>
       </div>
     </div>
   );
