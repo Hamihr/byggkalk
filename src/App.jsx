@@ -217,11 +217,125 @@ const BYATable=memo(function BYATable({rows,onCommit,onDelete,onAdd,isMobile}){
   </div>);
 });
 
-const NAV=[{id:"dash",label:"Dashboard"},{id:"bra",label:"BRA"},{id:"bya",label:"BYA"},{id:"ugrad",label:"U-grad"},{id:"regler",label:"Regelverk"},{id:"rapport",label:"Last ned rapport"}];
+const NAV=[{id:"dash",label:"Dashboard"},{id:"bra",label:"BRA"},{id:"bya",label:"BYA"},{id:"ugrad",label:"U-grad"},{id:"klima",label:"Klimagass"},{id:"regler",label:"Regelverk"},{id:"rapport",label:"Last ned rapport"}];
 
 // ════════════════════════════════════════════════════════
 // PAGES
 // ════════════════════════════════════════════════════════
+// ── Klimagass Page ──
+const BYGG_TYPER=[
+  {id:"enebolig",label:"Enebolig (tre)",co2:3.5},
+  {id:"enebolig_mur",label:"Enebolig (mur/betong)",co2:5.5},
+  {id:"rekkehus",label:"Rekkehus",co2:4.0},
+  {id:"leilighet",label:"Leilighetsbygg (tre)",co2:5.0},
+  {id:"leilighet_betong",label:"Leilighetsbygg (betong)",co2:7.5},
+  {id:"kontor",label:"Kontorbygg",co2:8.0},
+  {id:"skole",label:"Skole/barnehage",co2:6.5},
+  {id:"industri",label:"Industri/lager",co2:4.5},
+];
+const PageKlima=memo(function PageKlima({totBTA,isMobile}){
+  const[byggType,setByggType]=useState("enebolig");
+  const valgt=BYGG_TYPER.find(b=>b.id===byggType)||BYGG_TYPER[0];
+  const totalCO2=totBTA>0?totBTA*valgt.co2:0;
+  const co2PerAr=totalCO2/50;
+  const dkGrense=12; // Danmark 2023: 12 kg CO2e/m2/ar
+  const co2PerM2Ar=totBTA>0?co2PerAr/totBTA*50:0; // per m2 over 50 ar = valgt.co2
+  const underDK=valgt.co2<=dkGrense;
+
+  return(<div>
+    <div style={{marginBottom:20}}>
+      <div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:2}}>Klimagassindikator</div>
+      <div style={{fontSize:13,color:MU}}>Estimert CO{"\u2082"}-utslipp fra materialer — TEK17 § 17-1 / NS 3720</div>
+    </div>
+
+    <div style={{padding:"10px 14px",background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:8,fontSize:12,color:"#065f46",lineHeight:1.6,marginBottom:14}}>
+      Fra 1. juli 2022 krever TEK17 klimagassregnskap for boligblokker og yrkesbygg. Nye grenseverdier per m{"\u00B2"} BTA er under innforing. Denne kalkulatoren gir et forenklet estimat basert pa bygningstype — ikke et fullstendig klimagassregnskap etter NS 3720.
+    </div>
+
+    <Card style={{marginBottom:14}}>
+      <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Bygningstype og areal</div>
+      <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:14,marginBottom:14}}>
+        <div>
+          <div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Bygningstype</div>
+          <select value={byggType} onChange={e=>setByggType(e.target.value)} style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",cursor:"pointer"}}>
+            {BYGG_TYPER.map(b=><option key={b.id} value={b.id}>{b.label} ({b.co2} kg CO{"\u2082"}e/m{"\u00B2"})</option>)}
+          </select>
+          <div style={{fontSize:11,color:LI,marginTop:4}}>Referanseverdi: {valgt.co2} kg CO{"\u2082"}e/m{"\u00B2"} BTA (A1-A3)</div>
+        </div>
+        <div>
+          <div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Bruttoareal (BTA)</div>
+          <div style={{padding:"10px 14px",background:"#f5f3ff",borderRadius:8,border:"1px solid #c4b5fd"}}>
+            <div style={{fontSize:22,fontWeight:800,color:PU}}>{totBTA>0?totBTA.toFixed(1):"0"} <span style={{fontSize:12,fontWeight:400,color:LI}}>m{"\u00B2"}</span></div>
+          </div>
+          <div style={{fontSize:11,color:LI,marginTop:4}}>Beregnet fra BRA-kalkulatoren</div>
+        </div>
+      </div>
+    </Card>
+
+    {totBTA>0&&(<>
+      {/* Resultat */}
+      <Card style={{marginBottom:14,border:"2px solid "+GR}}>
+        <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Estimert klimagassutslipp</div>
+        <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr 1fr":"1fr 1fr 1fr 1fr",gap:12,marginBottom:14}}>
+          <div style={{padding:14,background:"#f0fdf4",borderRadius:10,textAlign:"center"}}>
+            <div style={{fontSize:10,color:GR,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>Totalt utslipp</div>
+            <div style={{fontSize:22,fontWeight:800,color:TX}}>{(totalCO2/1000).toFixed(1)}</div>
+            <div style={{fontSize:11,color:MU}}>tonn CO{"\u2082"}e</div>
+          </div>
+          <div style={{padding:14,background:"#f0fdf4",borderRadius:10,textAlign:"center"}}>
+            <div style={{fontSize:10,color:GR,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>Per m{"\u00B2"} BTA</div>
+            <div style={{fontSize:22,fontWeight:800,color:TX}}>{valgt.co2}</div>
+            <div style={{fontSize:11,color:MU}}>kg CO{"\u2082"}e/m{"\u00B2"}</div>
+          </div>
+          <div style={{padding:14,background:"#f0fdf4",borderRadius:10,textAlign:"center"}}>
+            <div style={{fontSize:10,color:GR,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>Per ar (50 ar)</div>
+            <div style={{fontSize:22,fontWeight:800,color:TX}}>{(valgt.co2/50).toFixed(2)}</div>
+            <div style={{fontSize:11,color:MU}}>kg CO{"\u2082"}e/m{"\u00B2"}/ar</div>
+          </div>
+          <div style={{padding:14,background:underDK?"#f0fdf4":"#fef2f2",borderRadius:10,textAlign:"center"}}>
+            <div style={{fontSize:10,color:underDK?GR:RE,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>DK grense</div>
+            <div style={{fontSize:22,fontWeight:800,color:underDK?GR:RE}}>{underDK?"Under":"Over"}</div>
+            <div style={{fontSize:11,color:MU}}>12 kg/m{"\u00B2"}/ar</div>
+          </div>
+        </div>
+
+        {/* Visual bar */}
+        <div style={{marginBottom:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:LI,marginBottom:4}}><span>0</span><span>DK grense: 12</span><span>20 kg CO{"\u2082"}e/m{"\u00B2"}</span></div>
+          <div style={{background:"#f0f2f5",borderRadius:20,height:16,position:"relative",overflow:"hidden"}}>
+            <div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(valgt.co2/20*100,100)+"%",background:underDK?"#10b981":"#ef4444",borderRadius:20,transition:"width .5s"}}/>
+            <div style={{position:"absolute",left:"60%",top:0,height:"100%",width:3,background:"#f59e0b",opacity:.8}}/>
+          </div>
+        </div>
+      </Card>
+
+      {/* Sammenligning */}
+      <Card style={{marginBottom:14}}>
+        <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Sammenligning av bygningstyper</div>
+        {BYGG_TYPER.map(b=>{const pct=b.co2/10*100;const isActive=b.id===byggType;return(
+          <div key={b.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8,padding:isActive?"6px 8px":"2px 8px",background:isActive?BLL:"transparent",borderRadius:8,border:isActive?"1px solid #bfdbfe":"1px solid transparent"}}>
+            <div style={{fontSize:12,color:isActive?BL:TX,fontWeight:isActive?700:400,width:isMobile?100:180,flexShrink:0}}>{b.label}</div>
+            <div style={{flex:1,background:"#f0f2f5",borderRadius:10,height:12,position:"relative",overflow:"hidden"}}>
+              <div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(pct,100)+"%",background:b.co2<=5?GR:b.co2<=8?AM:RE,borderRadius:10,transition:"width .3s"}}/>
+            </div>
+            <div style={{fontSize:12,fontWeight:600,color:TX,width:55,textAlign:"right"}}>{b.co2} kg</div>
+          </div>
+        );})}
+      </Card>
+
+      {/* Info */}
+      <Card>
+        <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:10}}>Om klimagassregnskap</div>
+        <div style={{fontSize:12,color:MU,lineHeight:1.7}}>
+          TEK17 § 17-1 krever klimagassregnskap for boligblokker og yrkesbygg fra 1. juli 2022. Regnskapet skal vaere basert pa NS 3720:2018 og inkludere modulene A1-A3 (produksjon), A4 (transport), B2 (vedlikehold) og B4 (utskifting). Smahus (inntil 3 etasjer, maks 4 boenheter) er forelopig unntatt fra kravet. Nye grenseverdier per m{"\u00B2"} BTA er forventet innfort, med Danmark som referanse (12 kg CO{"\u2082"}e/m{"\u00B2"}/ar). Referanseverdiene i denne kalkulatoren er forenklede estimater for modul A1-A3 og er kun veiledende.
+        </div>
+      </Card>
+    </>)}
+
+    {totBTA===0&&<Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:TX,marginBottom:6}}>Ingen BTA beregnet</div><div style={{fontSize:13,color:MU}}>Legg inn rom i BRA-kalkulatoren for a beregne klimagassutslipp.</div></div></Card>}
+  </div>);
+});
+
 const PageRegler=memo(function PageRegler(){
   const[q,setQ]=useState("");const[kat,setKat]=useState("Alle");
   const kats=["Alle","BRA-i","BRA-b","BRA-e","BYA","U-grad","Avstand","TEK17"];
@@ -230,7 +344,7 @@ const PageRegler=memo(function PageRegler(){
 });
 
 const PageDash=memo(function PageDash({totBRA,totBTA,totBYA,ugrad,ugCol,ugOk,onGo}){
-  const sc=[{id:"bra",label:"BRA Kalkulator",sub:"Beregn bruksareal",col:BL},{id:"bya",label:"BYA Kalkulator",sub:"Beregn bebygd areal",col:AM},{id:"ugrad",label:"U-grad",sub:"Kontroller utnyttelsesgrad",col:GR},{id:"regler",label:"Regelverk",sub:"TEK17 og NS 3940",col:"#0891b2"},{id:"rapport",label:"Last ned rapport",sub:"Generer PDF-rapport",col:PU}];
+  const sc=[{id:"bra",label:"BRA Kalkulator",sub:"Beregn bruksareal",col:BL},{id:"bya",label:"BYA Kalkulator",sub:"Beregn bebygd areal",col:AM},{id:"ugrad",label:"U-grad",sub:"Kontroller utnyttelsesgrad",col:GR},{id:"klima",label:"Klimagass",sub:"CO\u2082-utslipp fra materialer",col:"#059669"},{id:"regler",label:"Regelverk",sub:"TEK17 og NS 3940",col:"#0891b2"},{id:"rapport",label:"Last ned rapport",sub:"Generer PDF-rapport",col:PU}];
   return(<div><div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:4}}>Dashboard</div><div style={{fontSize:13,color:MU}}>Oversikt over dine beregninger og verktoy.</div></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:14,marginBottom:24}}><KPI label="Total BRA" value={totBRA>0?totBRA.toFixed(1)+" m\u00B2":"--"} sub="Netto bruksareal"/><KPI label="Total BYA" value={totBYA>0?totBYA.toFixed(1)+" m\u00B2":"--"} sub="Bebygd areal"/><KPI label="U-grad" value={ugrad!==null?ugrad.toFixed(1)+"%":"--"} sub={ugOk===true?"Innenfor plan":ugOk===false?"Overskrider plan":"Ikke beregnet"}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:14}}>{sc.map(s=><div key={s.id} onClick={()=>onGo(s.id)} style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.1)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.05)"}><div style={{width:40,height:40,borderRadius:10,background:s.col+"18",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><div style={{width:16,height:16,borderRadius:4,background:s.col}}/></div><div><div style={{fontSize:14,fontWeight:700,color:TX,marginBottom:2}}>{s.label}</div><div style={{fontSize:12,color:MU}}>{s.sub}</div></div><div style={{marginLeft:"auto",color:LI,fontSize:18}}>{"→"}</div></div>)}</div></div>);
 });
 
@@ -701,6 +815,7 @@ export default function App(){
     case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
     case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
     case"ugrad":return<PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile} totBRAe={totBRAe} totKL={totKL} totBRAi={totBRAi}/>;
+    case"klima":return<PageKlima totBTA={totBTA} isMobile={isMobile}/>;
     case"regler":return<PageRegler/>;
     case"rapport":return<PageRapport totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} klRows={kl} totTBA={totTBA} tbaRows={tba} totBYA={totBYAbygg} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} tomteAreal={tomte} isMobile={isMobile}/>;
     default:return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
