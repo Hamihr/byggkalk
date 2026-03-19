@@ -667,9 +667,9 @@ export default function App(){
   const totTBA=tba.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
   const totBYAbygg=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,r.v,r.type).bya,0);
   const parkBYA=pf(parkering)*PARK_M2;const totalBYA=totBYAbygg+parkBYA;
-  const totBTAi=rI.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
-  const totBTAb=rB.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
-  const totBTAe=rE.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
+  const totBTAi=rI.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
+  const totBTAb=rB.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
+  const totBTAe=rE.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
   const totBTA=totBTAi+totBTAb+totBTAe;const totKVA=totBTA-totBRA;
   const ugAreal=(ugType==="bya"||ugType==="pctbya")?totalBYA:(ugType==="bra"||ugType==="pctbra")?totBRA:pf(ugMan);const ugTomt=pf(tomte);
   const ugrad=ugTomt>0?(ugAreal/ugTomt)*100:null;const ugMaksN=pf(ugMaks);
