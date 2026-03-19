@@ -222,6 +222,90 @@ const BYATable=memo(function BYATable({rows,onCommit,onDelete,onAdd,isMobile}){
 const NAV=[{id:"dash",label:"Dashboard"},{id:"bra",label:"BRA"},{id:"bya",label:"BYA"},{id:"ugrad",label:"U-grad"},{id:"regler",label:"Regelverk"},{id:"rapport",label:"Last ned rapport"},{id:"klima",label:"Klimagass (beta)"}];
 
 // ════════════════════════════════════════════════════════
+// LANDING PAGE
+// ════════════════════════════════════════════════════════
+const LANDING_KEY="byggkalk_seen_v1";
+const LandingPage=memo(function LandingPage({onEnter}){
+  const features=[
+    {icon:"⊞",title:"BRA / BTA",desc:"Bruksareal og bruttoareal med etasjevis gruppering, takhøyde-kontroll og KVA-beregning."},
+    {icon:"⊡",title:"BYA",desc:"Bebygd areal med 50 %-regel for overbygde arealer og biloppstillingsplasser."},
+    {icon:"◈",title:"Utnyttelsesgrad",desc:"Automatisk kontroll mot reguleringsplan. %-BYA og %-BRA sammenligning."},
+    {icon:"◇",title:"Klimagass",desc:"Forenklet klimagassindikator etter TEK17 § 17-1 med referanseverdier."},
+    {icon:"▤",title:"Regelverk",desc:"27 regelverkskort med søk — TEK17, NS 3940:2023, DiBK-veiledninger."},
+    {icon:"↓",title:"PDF-rapport",desc:"Profesjonell rapport med alle beregninger, klar for innsending eller arkiv."},
+  ];
+  return(
+    <div style={{minHeight:"100vh",background:"#fafbfc",fontFamily:"'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif",display:"flex",flexDirection:"column"}}>
+      {/* Subtle blueprint grid background */}
+      <div style={{position:"fixed",inset:0,opacity:.025,backgroundImage:"linear-gradient(#94a3b8 1px,transparent 1px),linear-gradient(90deg,#94a3b8 1px,transparent 1px)",backgroundSize:"60px 60px",pointerEvents:"none",zIndex:0}}/>
+
+      {/* Nav bar */}
+      <header style={{position:"relative",zIndex:2,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"18px 32px",borderBottom:"1px solid #e8ecf0"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <div style={{width:36,height:36,borderRadius:10,background:"linear-gradient(135deg,#1e293b,#334155)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:800,fontSize:16}}>B</div>
+          <span style={{fontSize:16,fontWeight:700,color:"#1e293b",letterSpacing:"-.02em"}}>ByggKalk Pro</span>
+        </div>
+        <a href="mailto:hamimihrari@gmail.com" style={{fontSize:13,color:"#64748b",textDecoration:"none",borderBottom:"1px solid transparent",transition:"border .2s"}}>hamimihrari@gmail.com</a>
+      </header>
+
+      {/* Hero */}
+      <section style={{position:"relative",zIndex:1,flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"60px 24px 40px",textAlign:"center"}}>
+        <div style={{display:"inline-flex",alignItems:"center",gap:8,background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:20,padding:"6px 16px",marginBottom:28}}>
+          <span style={{width:6,height:6,borderRadius:"50%",background:"#10b981"}}/>
+          <span style={{fontSize:12,color:"#475569",fontWeight:500}}>NS 3940:2023  ·  TEK17  ·  Gratis verktøy</span>
+        </div>
+
+        <h1 style={{fontSize:"clamp(32px, 5vw, 52px)",fontWeight:800,color:"#0f172a",lineHeight:1.1,letterSpacing:"-.03em",maxWidth:700,margin:"0 auto 16px"}}>
+          Profesjonell<br/>arealberegning
+        </h1>
+        <p style={{fontSize:"clamp(15px, 2vw, 18px)",color:"#64748b",maxWidth:520,lineHeight:1.65,margin:"0 auto 36px"}}>
+          Beregn BRA, BYA, BTA og utnyttelsesgrad etter gjeldende regelverk — alt i ett verktøy. Enkelt, presist og veiledende.
+        </p>
+        <button onClick={onEnter} style={{padding:"14px 40px",background:"#1e293b",color:"#fff",border:"none",borderRadius:10,fontSize:15,fontWeight:600,cursor:"pointer",letterSpacing:"-.01em",boxShadow:"0 2px 8px rgba(30,41,59,.25)",transition:"transform .15s,box-shadow .15s"}}
+          onMouseEnter={e=>{e.target.style.transform="translateY(-1px)";e.target.style.boxShadow="0 4px 16px rgba(30,41,59,.3)";}}
+          onMouseLeave={e=>{e.target.style.transform="";e.target.style.boxShadow="0 2px 8px rgba(30,41,59,.25)";}}>
+          Kom i gang →
+        </button>
+
+        {/* Architectural line decoration */}
+        <div style={{marginTop:48,display:"flex",alignItems:"center",gap:12,color:"#cbd5e1"}}>
+          <div style={{width:40,height:1,background:"#cbd5e1"}}/>
+          <span style={{fontSize:11,letterSpacing:".1em",textTransform:"uppercase"}}>Funksjoner</span>
+          <div style={{width:40,height:1,background:"#cbd5e1"}}/>
+        </div>
+      </section>
+
+      {/* Features grid */}
+      <section style={{position:"relative",zIndex:1,padding:"0 24px 48px",maxWidth:960,margin:"0 auto",width:"100%"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16}}>
+          {features.map((f,i)=>(
+            <div key={i} style={{background:"#fff",border:"1px solid #e8ecf0",borderRadius:12,padding:"22px 24px",transition:"border-color .2s,box-shadow .2s"}}
+              onMouseEnter={e=>{e.currentTarget.style.borderColor="#94a3b8";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,.04)";}}
+              onMouseLeave={e=>{e.currentTarget.style.borderColor="#e8ecf0";e.currentTarget.style.boxShadow="none";}}>
+              <div style={{fontSize:20,marginBottom:10,color:"#475569"}}>{f.icon}</div>
+              <div style={{fontSize:14,fontWeight:700,color:"#1e293b",marginBottom:6}}>{f.title}</div>
+              <div style={{fontSize:13,color:"#64748b",lineHeight:1.6}}>{f.desc}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Footer / credit */}
+      <footer style={{position:"relative",zIndex:1,borderTop:"1px solid #e8ecf0",padding:"28px 32px",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12}}>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:"#334155"}}>Hamim Ihrari</div>
+          <div style={{fontSize:12,color:"#94a3b8",marginTop:2}}>Student  ·  Fagskolen Oslo  ·  Bygg og anlegg</div>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:16}}>
+          <a href="mailto:hamimihrari@gmail.com" style={{fontSize:12,color:"#64748b",textDecoration:"none"}}>hamimihrari@gmail.com</a>
+          <span style={{fontSize:11,color:"#cbd5e1"}}>2026</span>
+        </div>
+      </footer>
+    </div>
+  );
+});
+
+// ════════════════════════════════════════════════════════
 // PAGES
 // ════════════════════════════════════════════════════════
 // ── Klimagass Page ──
@@ -747,6 +831,7 @@ const saveActiveId=(id)=>{try{localStorage.setItem(ACTIVE_KEY,id);}catch{}};
 // ════════════════════════════════════════════════════════
 export default function App(){
   const[tab,setTab]=useState("dash");const[mob,setMob]=useState(false);const isMobile=useIsMobile();
+  const[showLanding,setShowLanding]=useState(()=>!localStorage.getItem(LANDING_KEY));
 
   // ── Multi-project state ──
   const initProjects=useMemo(()=>{
@@ -911,6 +996,8 @@ export default function App(){
       </div>
     </div>
   );}
+
+  if(showLanding)return<LandingPage onEnter={()=>{localStorage.setItem(LANDING_KEY,"1");setShowLanding(false);}}/>;
 
   return(
     <div style={{display:"flex",fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",background:BG,minHeight:"100vh"}}>
