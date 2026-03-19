@@ -61,7 +61,7 @@ const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,types,
   const netto=roomNetto(lt,bt);const brutto=roomBrutto(lt,bt,vt);
   const hVal=pf(ht);const needsH24=showHeight&&VARIG_OPPHOLD.includes(tp);const needsH22=showHeight&&IKKE_VARIG.includes(tp);
   const hWarn24=needsH24&&hVal>0&&hVal<2.4;const hWarn22=needsH22&&hVal>0&&hVal<2.2;const hLow=showHeight&&hVal>0&&hVal<1.9;
-  return(
+  return(<>
     <div style={{display:"grid",gridTemplateColumns:showFloor?(showHeight?"110px 100px 1fr 1fr 60px 60px 55px 55px 24px":"110px 100px 1fr 1fr 70px 60px 60px 24px"):(showHeight?"130px 1fr 1fr 70px 70px 60px 60px 28px":"140px 1fr 1fr 80px 70px 70px 28px"),gap:4,padding:"7px 12px",borderBottom:"1px solid "+BOR,alignItems:"center",background:hLow?"#fef2f2":(hWarn24||hWarn22)?"#fffbeb":"transparent"}}>
       <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et);}} style={{padding:"4px 6px",border:"1px solid "+BOR,borderRadius:6,fontSize:11,background:"#fafbfc",color:TX,width:"100%"}}>{types.map(t=><option key={t}>{t}</option>)}</select>
       {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value);}} style={{padding:"4px 6px",border:"1px solid "+BOR,borderRadius:6,fontSize:11,background:"#fafbfc",color:TX,width:"100%"}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
@@ -73,6 +73,11 @@ const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,types,
       <div style={{textAlign:"right",fontSize:11,color:brutto>0?MU:LI}}>{brutto?brutto.toFixed(2):"--"}</div>
       <button onClick={()=>onDelete(id)} disabled={!canDelete} style={{background:"none",border:"none",cursor:canDelete?"pointer":"default",color:canDelete?LI:"#ddd",fontSize:16,padding:0,lineHeight:1}}>{"×"}</button>
     </div>
+    {showHeight&&hLow&&<div style={{padding:"2px 12px 6px",fontSize:11,color:RE,fontWeight:500,gridColumn:"1/-1"}}>Arealet er ikke maleverdig — takhøyde under 1,9 m.</div>}
+    {showHeight&&!hLow&&hWarn24&&<div style={{padding:"2px 12px 6px",fontSize:11,color:AM,fontWeight:500,gridColumn:"1/-1"}}>Minstekrav for varig opphold er 2,4 m (TEK17).</div>}
+    {showHeight&&!hLow&&hWarn22&&<div style={{padding:"2px 12px 6px",fontSize:11,color:AM,fontWeight:500,gridColumn:"1/-1"}}>Minstekrav for {tp.toLowerCase()} er 2,2 m (TEK17).</div>}
+    {pf(bt)>0&&pf(bt)<0.6&&<div style={{padding:"2px 12px 6px",fontSize:11,color:RE,fontWeight:500,gridColumn:"1/-1"}}>Bredden er under 0,6 m — arealet er ikke maleverdig.</div>}
+    </>
   );
 });
 
@@ -96,9 +101,10 @@ const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,types,co
       </div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <span style={{fontSize:12,color:MU}}>Netto: <b style={{color:netto>0?col:LI}}>{netto?netto.toFixed(2):"--"} m{"\u00B2"}</b></span>
-        {hWarn24&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,4 m</span>}
-        {hWarn22&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,2 m</span>}
-        {hLow&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Under 1,9 m</span>}
+        {hWarn24&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,4 m for varig opphold</span>}
+        {hWarn22&&<span style={{fontSize:11,color:AM,fontWeight:600}}>TEK17: Min 2,2 m for {tp.toLowerCase()}</span>}
+        {hLow&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Ikke maleverdig (under 1,9 m)</span>}
+        {pf(bt)>0&&pf(bt)<0.6&&<span style={{fontSize:11,color:RE,fontWeight:600}}>Bredde under 0,6 m</span>}
       </div>
     </div>
   );
@@ -273,6 +279,7 @@ const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BYA" value={totalBYA.toFixed(2)+" m\u00B2"} sub="inkl. parkering"/><KPI label="Bygningsdeler" value={totBYA.toFixed(2)+" m\u00B2"} sub="uten parkering"/><KPI label="Parkering" value={parkBYA>0?parkBYA.toFixed(0)+" m\u00B2":"--"} sub={pf(parkering)>0?pf(parkering)+" plasser":"Ingen plasser"}/></div>
 
     <BYATable rows={bya} onCommit={commitBYA} onDelete={deleteBYA} onAdd={addBYA} isMobile={isMobile}/>
+    <div style={{padding:"10px 14px",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:8,fontSize:12,color:"#92400e",lineHeight:1.6,marginBottom:14}}>Apne carporter og andre apne konstruksjoner uten omsluttende vegger har ikke malbart BRA eller BTA. De skal normalt kun fores med BYA. Carport uten omsluttende vegger skal ikke regnes som BRA.</div>
 
     {/* Parking section */}
     <div style={{background:W,borderRadius:12,border:"1px solid "+BOR,boxShadow:"0 1px 3px rgba(0,0,0,0.05)",padding:"18px 20px",marginBottom:14}}>
@@ -292,60 +299,101 @@ const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA
   </div>);
 });
 
-const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,setUgMan,ugMaks,setUgMaks,totBYA,totBRA,ugrad,ugCol,ugOk,ugMaksN,ugAreal,ugTomt,onGo,isMobile}){
+const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,setUgMan,ugMaks,setUgMaks,totBYA,totBRA,ugrad,ugCol,ugOk,ugMaksN,ugAreal,ugTomt,onGo,isMobile,totBRAe,totKL,totBRAi}){
+  const pBYA=ugTomt>0?(totBYA/ugTomt)*100:0;
+  const pBRA=ugTomt>0?(totBRA/ugTomt)*100:0;
+
+  // Bod-sjekk: sum BRA-e boder
+  const bodAreal=(totBRAe||0)+(totKL||0);
+  const braTot=totBRA||0;
+  const bodKrav=braTot<=50?2.5:5.0;
+  const bodOk=bodAreal>=bodKrav;
+
   return(<div>
-    <div style={{marginBottom:20}}><div style={{fontSize:20,fontWeight:800,color:TX,letterSpacing:"-0.4px",marginBottom:2}}>Utnyttelsesgrad</div><div style={{fontSize:13,color:MU}}>U-grad = (arealgrunnlag / tomteareal) x 100</div></div>
-    <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 300px",gap:16,alignItems:"start"}}>
-      <div>
-        <Card style={{marginBottom:14}}>
-          <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Inndata</div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
-            <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Tomteareal</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="number" value={tomte} onChange={e=>setTomte(e.target.value)} placeholder="600" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"\u00B2"}</span></div></div>
-            <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Maks U-grad</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="number" value={ugMaks} onChange={e=>setUgMaks(e.target.value)} placeholder="30" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>%</span></div></div>
-          </div>
-          <div style={{marginBottom:16}}>
-            <div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Arealgrunnlag</div>
-            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>{[{v:"bya",l:"BYA ("+totBYA.toFixed(1)+")"},{v:"bra",l:"BRA ("+totBRA.toFixed(1)+")"},{v:"manuelt",l:"Manuelt"}].map(o=><button key={o.v} onClick={()=>setUgType(o.v)} style={{padding:"6px 12px",borderRadius:7,border:"1px solid "+(ugType===o.v?BL:BOR),background:ugType===o.v?BLL:"#fafbfc",color:ugType===o.v?BL:MU,fontSize:12,cursor:"pointer",fontWeight:ugType===o.v?600:400}}>{o.l}</button>)}</div>
-            {ugType==="manuelt"&&<div style={{display:"flex",gap:8,alignItems:"center"}}><input type="number" value={ugMan} onChange={e=>setUgMan(e.target.value)} placeholder="Areal" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"\u00B2"}</span></div>}
-          </div>
-          {ugrad!==null&&<>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:16}}>{[{l:"Tomteareal",v:ugTomt+" m\u00B2"},{l:"Arealgrunnlag",v:ugAreal.toFixed(1)+" m\u00B2"},{l:"Faktisk U-grad",v:ugrad.toFixed(1)+"%",c:ugCol,big:true}].map(({l,v,c,big})=><div key={l} style={{padding:"12px",background:"#fafbfc",borderRadius:8,border:"1px solid "+BOR,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase",letterSpacing:".05em"}}>{l}</div><div style={{fontSize:big?22:14,fontWeight:700,color:c||TX,letterSpacing:"-.5px"}}>{v}</div></div>)}</div>
-            {ugMaksN>0&&<div style={{padding:"16px",borderRadius:10,border:"2px solid "+(ugOk?GR:RE),background:ugOk?"#f0fdf4":"#fef2f2",marginBottom:16}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8}}><div><div style={{fontSize:13,fontWeight:700,color:ugOk?GR:RE,marginBottom:4}}>{ugOk?"Innenfor reguleringsplan":"Overskrider reguleringsplan"}</div><div style={{fontSize:12,color:MU}}>{ugOk?"U-grad "+ugrad.toFixed(1)+"% er under maks "+ugMaksN+"%.":"U-grad "+ugrad.toFixed(1)+"% overskrider maks "+ugMaksN+"% med "+(ugrad-ugMaksN).toFixed(1)+" pp."}</div></div><div style={{fontSize:28,fontWeight:800,color:ugOk?GR:RE}}>{ugrad.toFixed(1)}%</div></div></div>}
-            <div style={{marginBottom:6,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0%</span>{ugMaksN>0&&<span style={{color:ugOk?GR:RE}}>Maks: {ugMaksN}%</span>}<span>100%</span></div>
-            <div style={{background:"#f0f2f5",borderRadius:20,height:16,position:"relative",overflow:"hidden",marginBottom:14}}><div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(ugrad,100)+"%",background:ugCol,borderRadius:20,transition:"width .5s"}}/>{ugMaksN>0&&<div style={{position:"absolute",left:Math.min(ugMaksN,100)+"%",top:0,height:"100%",width:3,background:ugOk?GR:RE,opacity:.8}}/>}</div>
-            <div style={{display:"flex",alignItems:"center",gap:16,padding:"14px",background:"#fafbfc",borderRadius:10,border:"1px solid "+BOR}}>
-              <svg width="86" height="86" viewBox="0 0 36 36" style={{flexShrink:0}}><circle cx="18" cy="18" r="14" fill="none" stroke="#e5e7eb" strokeWidth="4"/><circle cx="18" cy="18" r="14" fill="none" stroke={ugCol} strokeWidth="4" strokeDasharray={Math.min(ugrad/100*87.96,87.96).toFixed(1)+" 87.96"} strokeDashoffset="21.99" strokeLinecap="round"/><text x="18" y="16" textAnchor="middle" fontSize="5.5" fontWeight="700" fill={ugCol}>{ugrad.toFixed(0)}%</text><text x="18" y="22" textAnchor="middle" fontSize="3" fill={LI}>U-grad</text></svg>
-              <div><div style={{fontSize:14,fontWeight:700,color:ugCol,marginBottom:4}}>{ugOk===true?"Innenfor":ugOk===false?"Overskrider":ugrad<=30?"Lav":ugrad<=50?"Moderat":"Hoy"} utnyttelsesgrad</div>{ugMaksN===0&&<div style={{fontSize:12,color:MU}}>Legg inn maks U-grad.</div>}</div>
-            </div>
-          </>}
-          {!ugTomt&&<div style={{padding:"10px 0",fontSize:13,color:LI}}>Fyll inn tomteareal.</div>}
-        </Card>
-        {/* %-BRA vs %-BYA comparison */}
-        {ugTomt>0&&totBRA>0&&totBYA>0&&(()=>{const pBYA=(totBYA/ugTomt)*100;const pBRA=(totBRA/ugTomt)*100;return(
-          <Card style={{marginTop:14}}>
-            <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Sammenligning: %-BYA vs %-BRA</div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
-              <div style={{padding:"14px",background:"#fffbeb",borderRadius:10,border:"1px solid #fde68a",textAlign:"center"}}>
-                <div style={{fontSize:10,color:AM,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BYA</div>
-                <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBYA.toFixed(1)}%</div>
-                <div style={{fontSize:11,color:MU,marginTop:4}}>{totBYA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
-                <div style={{fontSize:10,color:LI,marginTop:2}}>Bebygd areal</div>
-              </div>
-              <div style={{padding:"14px",background:BLL,borderRadius:10,border:"1px solid #bfdbfe",textAlign:"center"}}>
-                <div style={{fontSize:10,color:BL,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BRA</div>
-                <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBRA.toFixed(1)}%</div>
-                <div style={{fontSize:11,color:MU,marginTop:4}}>{totBRA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
-                <div style={{fontSize:10,color:LI,marginTop:2}}>Bruksareal</div>
-              </div>
-            </div>
-            <div style={{padding:"10px 14px",background:"#f8fafc",borderRadius:8,border:"1px solid "+BOR,fontSize:12,color:MU,lineHeight:1.6}}>
-              Noen reguleringsplaner bruker %-BYA (bebygd areal), andre bruker %-BRA (bruksareal) som arealgrunnlag for utnyttelsesgrad. Sjekk din reguleringsplan for hvilken metode som gjelder.
-            </div>
-          </Card>
-        );})()}
+    <div style={{marginBottom:20}}><div style={{fontSize:22,fontWeight:800,color:TX,letterSpacing:"-0.5px",marginBottom:2}}>Utnyttelsesgrad</div><div style={{fontSize:13,color:MU}}>Hovedkontroll for prosjektets arealbruk mot reguleringsplan.</div></div>
+
+    {/* Tomte + plan inputs */}
+    <Card style={{marginBottom:14}}>
+      <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:16,paddingBottom:12,borderBottom:"1px solid "+BOR}}>Reguleringsplan og tomtedata</div>
+      <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:14,marginBottom:14}}>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Tomteareal</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="number" value={tomte} onChange={e=>setTomte(e.target.value)} placeholder="600" style={{padding:"8px 12px",border:"1px solid "+(ugTomt>0?BOR:RE),borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"\u00B2"}</span></div>{!ugTomt&&<div style={{fontSize:11,color:RE,marginTop:4}}>Tomteareal ma vaere storre enn 0.</div>}</div>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Maks tillatt</div><div style={{display:"flex",alignItems:"center",gap:8}}><input type="number" value={ugMaks} onChange={e=>setUgMaks(e.target.value)} placeholder="30" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>%/m{"\u00B2"}</span></div></div>
+        <div><div style={{fontSize:12,color:MU,marginBottom:6,fontWeight:500}}>Planen bruker</div><select value={ugType} onChange={e=>setUgType(e.target.value)} style={{padding:"8px 12px",border:"1px solid "+BL,borderRadius:8,fontSize:13,background:BLL,color:BL,width:"100%",boxSizing:"border-box",outline:"none",fontWeight:600,cursor:"pointer"}}><option value="pctbya">%-BYA</option><option value="pctbra">%-BRA</option><option value="bya">BYA (m{"\u00B2"})</option><option value="bra">BRA (m{"\u00B2"})</option><option value="manuelt">Manuelt</option></select><div style={{fontSize:10,color:BL,marginTop:4}}>Velg metode fra reguleringsplanen.</div></div>
       </div>
-      {!isMobile&&<Card><div style={{fontSize:12,fontWeight:700,color:TX,marginBottom:10}}>Hurtiglenker</div>{[{l:"BRA Kalkulator",id:"bra"},{l:"BYA Kalkulator",id:"bya"},{l:"Last ned rapport",id:"rapport"}].map(q=><button key={q.id} onClick={()=>onGo(q.id)} style={{display:"block",width:"100%",marginBottom:6,padding:"9px 12px",background:BLL,border:"1px solid #bfdbfe",borderRadius:8,fontSize:12,color:BL,cursor:"pointer",textAlign:"left",fontWeight:500}}>{q.l}</button>)}</Card>}
-    </div>
+      {ugType==="manuelt"&&<div style={{display:"flex",gap:8,alignItems:"center",marginBottom:14}}><input type="number" value={ugMan} onChange={e=>setUgMan(e.target.value)} placeholder="Areal" style={{padding:"8px 12px",border:"1px solid "+BOR,borderRadius:8,fontSize:13,background:W,color:TX,width:"100%",boxSizing:"border-box",outline:"none"}}/><span style={{fontSize:12,color:LI}}>m{"\u00B2"}</span></div>}
+      <div style={{padding:"10px 14px",background:"#f0f9ff",borderRadius:8,border:"1px solid #bae6fd",fontSize:12,color:"#0369a1",lineHeight:1.6}}>Noen reguleringsplaner bruker %-BYA (prosent bebygd areal), andre bruker %-BRA (prosent bruksareal), og noen angir maks areal direkte i m{"\u00B2"}. Kontroller alltid hvilken metode planen bruker.</div>
+    </Card>
+
+    {/* Main status card */}
+    {(()=>{
+      let faktisk,tillatt,metodeNavn,statusOk,statusTxt;
+      if(ugType==="pctbya"){faktisk=pBYA;tillatt=ugMaksN;metodeNavn="%-BYA";statusOk=ugMaksN>0&&ugTomt>0?faktisk<=tillatt:null;}
+      else if(ugType==="pctbra"){faktisk=pBRA;tillatt=ugMaksN;metodeNavn="%-BRA";statusOk=ugMaksN>0&&ugTomt>0?faktisk<=tillatt:null;}
+      else if(ugType==="bya"){faktisk=totBYA;tillatt=ugMaksN;metodeNavn="BYA (m\u00B2)";statusOk=ugMaksN>0?faktisk<=tillatt:null;}
+      else if(ugType==="bra"){faktisk=totBRA;tillatt=ugMaksN;metodeNavn="BRA (m\u00B2)";statusOk=ugMaksN>0?faktisk<=tillatt:null;}
+      else{faktisk=ugrad;tillatt=ugMaksN;metodeNavn="Manuelt";statusOk=ugMaksN>0&&ugrad!==null?ugrad<=ugMaksN:null;}
+      const hasResult=faktisk!==null&&faktisk!==undefined&&(ugType==="pctbya"||ugType==="pctbra"?ugTomt>0:true);
+      const isPct=ugType==="pctbya"||ugType==="pctbra"||ugType==="manuelt";
+      const enhet=isPct?"%":" m\u00B2";
+      return hasResult?(
+        <Card style={{marginBottom:14,border:statusOk===true?"2px solid "+GR:statusOk===false?"2px solid "+RE:"1px solid "+BOR}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12,marginBottom:16}}>
+            <div>
+              <div style={{fontSize:10,color:LI,textTransform:"uppercase",letterSpacing:".06em",fontWeight:600,marginBottom:2}}>Regulert metode</div>
+              <div style={{fontSize:18,fontWeight:800,color:BL}}>{metodeNavn}</div>
+            </div>
+            <div style={{fontSize:40,fontWeight:800,color:statusOk===true?GR:statusOk===false?RE:TX,letterSpacing:"-2px"}}>{isPct?faktisk.toFixed(1):faktisk.toFixed(2)}{enhet}</div>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:16}}>
+            <div style={{padding:12,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Faktisk</div><div style={{fontSize:18,fontWeight:700,color:TX}}>{isPct?faktisk.toFixed(1):faktisk.toFixed(2)}{enhet}</div></div>
+            <div style={{padding:12,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Tillatt</div><div style={{fontSize:18,fontWeight:700,color:TX}}>{tillatt>0?tillatt+enhet:"--"}</div></div>
+            <div style={{padding:12,background:statusOk===true?"#f0fdf4":statusOk===false?"#fef2f2":"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Status</div><div style={{fontSize:16,fontWeight:700,color:statusOk===true?GR:statusOk===false?RE:LI}}>{statusOk===true?"Innenfor":statusOk===false?"Overskrider":"--"}</div></div>
+          </div>
+          {statusOk===false&&<div style={{padding:"10px 14px",background:"#fef2f2",borderRadius:8,fontSize:12,color:RE,fontWeight:600}}>Prosjektet overskrider reguleringsplanens grense med {isPct?(faktisk-tillatt).toFixed(1)+" pp.":(faktisk-tillatt).toFixed(2)+" m\u00B2"}.</div>}
+          {statusOk===true&&<div style={{padding:"10px 14px",background:"#f0fdf4",borderRadius:8,fontSize:12,color:GR,fontWeight:600}}>Prosjektet er innenfor reguleringsplanens grense.</div>}
+          {ugType!=="manuelt"&&ugType!=="bya"&&ugType!=="bra"&&isPct&&tillatt>0&&ugTomt>0&&(
+            <div style={{marginTop:12}}><div style={{marginBottom:4,display:"flex",justifyContent:"space-between",fontSize:11,color:LI}}><span>0%</span><span style={{color:statusOk===true?GR:statusOk===false?RE:LI}}>Maks: {tillatt}%</span><span>100%</span></div><div style={{background:"#f0f2f5",borderRadius:20,height:14,position:"relative",overflow:"hidden"}}><div style={{position:"absolute",left:0,top:0,height:"100%",width:Math.min(faktisk,100)+"%",background:statusOk===true?GR:statusOk===false?RE:AM,borderRadius:20,transition:"width .5s"}}/>{tillatt>0&&<div style={{position:"absolute",left:Math.min(tillatt,100)+"%",top:0,height:"100%",width:3,background:statusOk===true?GR:RE,opacity:.8}}/>}</div></div>
+          )}
+        </Card>
+      ):(!ugTomt?null:<Card style={{marginBottom:14}}><div style={{textAlign:"center",padding:20,color:LI,fontSize:13}}>Legg inn maks tillatt verdi for a se status.</div></Card>);
+    })()}
+
+    {/* %-BYA vs %-BRA comparison */}
+    {ugTomt>0&&totBRA>0&&totBYA>0&&(
+      <Card style={{marginBottom:14}}>
+        <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:14,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Sammenligning: %-BYA vs %-BRA</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
+          <div style={{padding:"14px",background:ugType==="pctbya"?"#fffbeb":"#fafbfc",borderRadius:10,border:ugType==="pctbya"?"2px solid "+AM:"1px solid "+BOR,textAlign:"center"}}>
+            <div style={{fontSize:10,color:AM,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BYA{ugType==="pctbya"?" (valgt)":""}</div>
+            <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBYA.toFixed(1)}%</div>
+            <div style={{fontSize:11,color:MU,marginTop:4}}>{totBYA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
+          </div>
+          <div style={{padding:"14px",background:ugType==="pctbra"?BLL:"#fafbfc",borderRadius:10,border:ugType==="pctbra"?"2px solid "+BL:"1px solid "+BOR,textAlign:"center"}}>
+            <div style={{fontSize:10,color:BL,fontWeight:600,textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>%-BRA{ugType==="pctbra"?" (valgt)":""}</div>
+            <div style={{fontSize:24,fontWeight:800,color:TX,letterSpacing:"-1px"}}>{pBRA.toFixed(1)}%</div>
+            <div style={{fontSize:11,color:MU,marginTop:4}}>{totBRA.toFixed(1)} / {ugTomt} m{"\u00B2"}</div>
+          </div>
+        </div>
+        {ugType!=="pctbya"&&ugType!=="pctbra"&&<div style={{padding:"8px 14px",background:"#fffbeb",borderRadius:8,fontSize:11,color:"#92400e"}}>Reguleringsplanen bruker {ugType==="bya"?"BYA":ugType==="bra"?"BRA":"manuelt areal"}. Prosentsammenligningen er kun veiledende.</div>}
+      </Card>
+    )}
+
+    {/* Bod-sjekk */}
+    {braTot>0&&(
+      <Card style={{marginBottom:14,border:bodOk?"1px solid "+BOR:"2px solid "+AM}}>
+        <div style={{fontSize:13,fontWeight:700,color:TX,marginBottom:12,paddingBottom:10,borderBottom:"1px solid "+BOR}}>Bod / oppbevaringsplass (TEK17)</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:12}}>
+          <div style={{padding:10,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Krav</div><div style={{fontSize:16,fontWeight:700,color:TX}}>{bodKrav} m{"\u00B2"}</div></div>
+          <div style={{padding:10,background:"#fafbfc",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Registrert</div><div style={{fontSize:16,fontWeight:700,color:bodAreal>0?TX:LI}}>{bodAreal>0?bodAreal.toFixed(1):"0"} m{"\u00B2"}</div></div>
+          <div style={{padding:10,background:bodOk?"#f0fdf4":"#fef2f2",borderRadius:8,textAlign:"center"}}><div style={{fontSize:10,color:LI,marginBottom:4,textTransform:"uppercase"}}>Status</div><div style={{fontSize:14,fontWeight:700,color:bodOk?GR:RE}}>{bodOk?"Oppfylt":"Mangler"}</div></div>
+        </div>
+        {!bodOk&&<div style={{padding:"8px 14px",background:"#fef2f2",borderRadius:8,fontSize:12,color:RE,marginBottom:8}}>Legg til minst {(bodKrav-bodAreal).toFixed(1)} m{"\u00B2"} bod/oppbevaringsplass for a oppfylle kravet.</div>}
+        <div style={{fontSize:11,color:MU,lineHeight:1.6}}>For boenheter inntil 50 m{"\u00B2"} BRA er minstekravet 2,5 m{"\u00B2"}. For storre boenheter er minstekravet 5,0 m{"\u00B2"}. Bodarealet beregnes fra BRA-e og Kjeller/Loft.</div>
+      </Card>
+    )}
+
+    {/* Quick links */}
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{[{l:"BRA",id:"bra"},{l:"BYA",id:"bya"},{l:"Rapport",id:"rapport"}].map(q=><button key={q.id} onClick={()=>onGo(q.id)} style={{padding:"8px 16px",background:BLL,border:"1px solid #bfdbfe",borderRadius:8,fontSize:12,color:BL,cursor:"pointer",fontWeight:500}}>{q.l}</button>)}</div>
   </div>);
 });
 
@@ -583,9 +631,11 @@ export default function App(){
     setActiveId(id);saveActiveId(id);
   },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks]);
 
-  // ── Add new project ──
+  // ── Add new project with name prompt ──
   const addProject=useCallback(()=>{
-    const np=emptyProject();
+    const name=window.prompt("Navn pa nytt prosjekt:","Nytt prosjekt");
+    if(!name)return;
+    const np={...emptyProject(),name};
     setProjects(prev=>{
       const updated=[...prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks}:p),np];
       saveProjects(updated);return updated;
@@ -620,7 +670,7 @@ export default function App(){
   const totBTAb=rB.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
   const totBTAe=rE.reduce((s,r)=>s+roomBrutto(r.l,r.b,r.v),0);
   const totBTA=totBTAi+totBTAb+totBTAe;const totKVA=totBTA-totBRA;
-  const ugAreal=ugType==="bya"?totalBYA:ugType==="bra"?totBRA:pf(ugMan);const ugTomt=pf(tomte);
+  const ugAreal=(ugType==="bya"||ugType==="pctbya")?totalBYA:(ugType==="bra"||ugType==="pctbra")?totBRA:pf(ugMan);const ugTomt=pf(tomte);
   const ugrad=ugTomt>0?(ugAreal/ugTomt)*100:null;const ugMaksN=pf(ugMaks);
   const ugOk=ugrad!==null&&ugMaksN>0?ugrad<=ugMaksN:null;
   const ugCol=ugrad===null?LI:ugOk===true?GR:ugOk===false?RE:ugrad<=30?GR:ugrad<=50?AM:RE;
@@ -648,7 +698,7 @@ export default function App(){
     case"dash":return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
     case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
     case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
-    case"ugrad":return<PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile}/>;
+    case"ugrad":return<PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile} totBRAe={totBRAe} totKL={totKL} totBRAi={totBRAi}/>;
     case"regler":return<PageRegler/>;
     case"rapport":return<PageRapport totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} klRows={kl} totTBA={totTBA} tbaRows={tba} totBYA={totBYAbygg} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} tomteAreal={tomte} isMobile={isMobile}/>;
     default:return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
