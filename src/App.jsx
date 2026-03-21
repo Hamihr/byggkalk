@@ -579,105 +579,150 @@ class ErrorBoundary extends Component {
   }
 }
 
-const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte}){
+const SITEMAP_MONO = '"Roboto Mono", monospace';
+const AREA_DIM_HIDE_M2 = 2.5;
+
+const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte,isMobile=false}){
 const scale = 20;
 const gridSnap = 10;
+const [activeFloor,setActiveFloor]=useState(1);
+const floorLabel=activeFloor===1?ETASJER[0]:ETASJER[1];
 
-const safeRI = rI || [];
-const safeRB = rB || [];
-const safeRE = rE || [];
-const safeBya = bya || [];
+const safeRI=rI||[];
+const safeRB=rB||[];
+const safeRE=rE||[];
+const safeBya=bya||[];
 
-const renderRects = (items, strokeColor, isBYA) => {
-  const safeItems = items || [];
-  if (!safeItems.length) return null;
+const filteredRI=useMemo(()=>safeRI.filter(r=>r&&(r.etasje||ETASJER[0])===floorLabel),[safeRI,floorLabel]);
+const filteredRB=useMemo(()=>safeRB.filter(r=>r&&(r.etasje||ETASJER[0])===floorLabel),[safeRB,floorLabel]);
+const filteredRE=useMemo(()=>safeRE.filter(r=>r&&(r.etasje||ETASJER[0])===floorLabel),[safeRE,floorLabel]);
+const filteredBya=useMemo(()=>(activeFloor===1?safeBya:[]),[safeBya,activeFloor]);
 
-  return safeItems.map(r => {
-    if (!r) return null;
+const renderRects=(items,strokeColor,isBYA)=>{
+const safeItems=items||[];
+if(!safeItems.length)return null;
+const dimStroke="#64748b";
+const dimPad=22;
+const tick=8;
+const fs=13;
 
-    const l = Number(pf(r.l)) || 0;
-    const b = Number(pf(r.b)) || 0;
+return safeItems.map(r=>{
+if(!r)return null;
+const l=Number(pf(r.l))||0;
+const b=Number(pf(r.b))||0;
+if(!l||!b)return null;
+const w=l*scale;
+const h=b*scale;
+const areaM2=l*b;
+const showDims=areaM2>=AREA_DIM_HIDE_M2;
+const yDim=-dimPad;
+const xDim=w+dimPad;
 
-    if (!l || !b) return null;
-
-    const w = l * scale;
-    const h = b * scale;
-
-    return (
+return(
 <g key={r.id} transform={`translate(${Number(r.x)||50}, ${Number(r.y)||50})`} style={{cursor:"move"}}
 onMouseDown={(e)=>{
-if (!r) return;
-const startX = e.clientX; const startY = e.clientY;
-const origX = Number(r.x)||50; const origY = Number(r.y)||50;
-const onMove = (mv)=>{
-const newX = origX + (mv.clientX - startX);
-const newY = origY + (mv.clientY - startY);
-// Snap-to-grid logikk (0.5m = 10px intervaller)
-updatePos(r.id, Math.round(newX/gridSnap)*gridSnap, Math.round(newY/gridSnap)*gridSnap);
+if(!r)return;
+const startX=e.clientX;const startY=e.clientY;
+const origX=Number(r.x)||50;const origY=Number(r.y)||50;
+const onMove=(mv)=>{
+const newX=origX+(mv.clientX-startX);
+const newY=origY+(mv.clientY-startY);
+updatePos(r.id,Math.round(newX/gridSnap)*gridSnap,Math.round(newY/gridSnap)*gridSnap);
 };
-const onUp = ()=>{ window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
-window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+const onUp=()=>{window.removeEventListener("mousemove",onMove);window.removeEventListener("mouseup",onUp);};
+window.addEventListener("mousemove",onMove);window.addEventListener("mouseup",onUp);
 }}>
-{/* Teknisk Boks */}
-<rect width={w} height={h} fill={isBYA ? "url(#hatch)" : "rgba(255, 255, 255, 0.7)"} stroke={strokeColor} strokeWidth={2} />
+<rect width={w} height={h} fill={isBYA?"url(#hatch)":"none"} stroke={strokeColor} strokeWidth={2}/>
 
-    {/* Mållinje Lengde (Topp) */}
-    <line x1={0} y1={-8} x2={w} y2={-8} stroke="#94a3b8" strokeWidth={1} />
-    <line x1={0} y1={-12} x2={0} y2={-4} stroke="#94a3b8" strokeWidth={1.5} />
-    <line x1={w} y1={-12} x2={w} y2={-4} stroke="#94a3b8" strokeWidth={1.5} />
-    <text x={w/2} y={-12} fontSize={10} fill="#475569" textAnchor="middle" style={{fontFamily: "'Courier New', Courier, monospace"}}>{l.toFixed(2)}</text>
+{showDims&&(
+<>
+<line x1={0} y1={yDim} x2={w} y2={yDim} stroke={dimStroke} strokeWidth={1.25}/>
+<line x1={0} y1={yDim-tick/2} x2={0} y2={yDim+tick/2} stroke={dimStroke} strokeWidth={1.25}/>
+<line x1={w} y1={yDim-tick/2} x2={w} y2={yDim+tick/2} stroke={dimStroke} strokeWidth={1.25}/>
+<text x={w/2} y={yDim-6} fontSize={fs} fill="#334155" textAnchor="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}}>{l.toFixed(2)}</text>
 
-    {/* Mållinje Bredde (Høyre) */}
-    <line x1={w+8} y1={0} x2={w+8} y2={h} stroke="#94a3b8" strokeWidth={1} />
-    <line x1={w+4} y1={0} x2={w+12} y2={0} stroke="#94a3b8" strokeWidth={1.5} />
-    <line x1={w+4} y1={h} x2={w+12} y2={h} stroke="#94a3b8" strokeWidth={1.5} />
-    <text x={w+14} y={h/2 + 3} fontSize={10} fill="#475569" style={{fontFamily: "'Courier New', Courier, monospace"}}>{b.toFixed(2)}</text>
-  </g>
+<line x1={xDim} y1={0} x2={xDim} y2={h} stroke={dimStroke} strokeWidth={1.25}/>
+<line x1={xDim-tick/2} y1={0} x2={xDim+tick/2} y2={0} stroke={dimStroke} strokeWidth={1.25}/>
+<line x1={xDim-tick/2} y1={h} x2={xDim+tick/2} y2={h} stroke={dimStroke} strokeWidth={1.25}/>
+<text x={xDim+10} y={h/2} fontSize={fs} fill="#334155" dominantBaseline="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}} transform={`rotate(-90 ${xDim+10} ${h/2})`}>{b.toFixed(2)}</text>
+</>
+)}
+</g>
 );
-  });
+});
 };
 
-// Kalkuler ca. dimensjoner for tomtegrense (3:2 forhold)
-const tomteAreal = Number(pf(tomte)) || 0;
-const tW = tomteAreal > 0 ? Math.round(Math.sqrt(tomteAreal * 1.5)) * scale : 0;
-const tH = tomteAreal > 0 ? Math.round(tomteAreal / (tW/scale)) * scale : 0;
+const tomteAreal=Number(pf(tomte))||0;
+const tW=tomteAreal>0?Math.round(Math.sqrt(tomteAreal*1.5))*scale:0;
+const tH=tomteAreal>0?Math.round(tomteAreal/(tW/scale))*scale:0;
 
-if (!safeRI.length && !safeRB.length && !safeRE.length && !safeBya.length && tomteAreal === 0) {
-  return <div style={{ padding: 40, textAlign: "center", color: T.textSecondary, background: T.surface, borderRadius: T.radius, border: `1px solid ${T.border}` }}>Ingen rom eller tomtegrenser å vise i visuell plan enda.</div>;
+const totalRows=safeRI.length+safeRB.length+safeRE.length+safeBya.length;
+const floorRows=filteredRI.length+filteredRB.length+filteredRE.length+filteredBya.length;
+
+if(totalRows===0&&tomteAreal===0){
+return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom eller tomtegrenser å vise i visuell plan enda.</div>;
+}
+if(floorRows===0&&tomteAreal===0){
+return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom i {floorLabel}. Velg etasje i BRA-tabellene, eller bytt etasje her.</div>;
 }
 
-return (
-<div>
-<div style={{marginBottom:20}}><div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan <span style={{padding:"3px 8px",background:T.surfaceHigh,border:`1px solid ${T.border}`,color:T.textSecondary,fontSize:10,borderRadius:4,verticalAlign:"middle"}}>CAD Modus</span></div><div style={{fontSize:13,color:T.textSecondary}}>Teknisk oversikt over arealbruk. Elementer snapper til grid (0.5m).</div></div>
-<div style={{width:"100%", height:"650px", background:"#f8fafc", border:`1px solid ${T.border}`, borderRadius:T.radius, overflow:"auto", position:"relative", boxShadow:T.shadow}}>
-<svg width={1200} height={800}>
+const legendItems=[
+{label:"BRA-i",stroke:"#1e3a8a",fill:"#fff"},
+{label:"BRA-b",stroke:"#15803d",fill:"#fff"},
+{label:"BRA-e",stroke:"#7e22ce",fill:"#fff"},
+{label:"BYA",stroke:"#334155",hatch:true},
+];
+const svgW=1200;
+const svgH=800;
+
+return(
+<div style={{padding:20,maxWidth:"100%",margin:"0 auto",boxSizing:"border-box"}}>
+<div style={{marginBottom:18}}>
+<div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan <span style={{padding:"3px 8px",background:T.surfaceHigh,border:`1px solid ${T.border}`,color:T.textSecondary,fontSize:10,borderRadius:4,verticalAlign:"middle"}}>Plan</span></div>
+<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>En etasje om gangen. Mål utenfor boksen. Under {AREA_DIM_HIDE_M2} m² skjules måltegn for mindre rot.</div>
+</div>
+
+<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:10,marginBottom:14}}>
+<span style={{fontSize:12,fontWeight:700,color:T.textSecondary,fontFamily:T.font}}>Etasje</span>
+{[1,2].map(f=>(
+<button key={f} type="button" onClick={()=>setActiveFloor(f)} style={{padding:"8px 18px",borderRadius:T.radiusSm,border:`1px solid ${activeFloor===f?T.primary:T.border}`,background:activeFloor===f?T.primaryLight:T.surface,color:activeFloor===f?T.primaryDark:T.text,fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:T.font}}>
+{f===1?ETASJER[0]:ETASJER[1]}
+</button>
+))}
+</div>
+
+<div style={{display:"flex",flexWrap:"wrap",gap:16,marginBottom:14,alignItems:"center",padding:"12px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radiusSm}}>
+<span style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.06em",fontFamily:T.font}}>Tegnforklaring</span>
+{legendItems.map(it=>(
+<div key={it.label} style={{display:"flex",alignItems:"center",gap:8}}>
+<div style={{width:14,height:14,border:`2px solid ${it.stroke}`,background:it.hatch?"repeating-linear-gradient(135deg,#e2e8f0 0,#e2e8f0 2px,transparent 2px,transparent 4px)":it.fill,borderRadius:2,boxSizing:"border-box"}}/>
+<span style={{fontSize:13,color:T.textSecondary,fontFamily:T.font}}>{it.label}</span>
+</div>
+))}
+</div>
+
+<div style={{width:"100%",minHeight:420,maxHeight:isMobile?520:650,background:"#f8fafc",border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",position:"relative",boxShadow:T.shadow}}>
+<div style={{padding:20,display:"flex",justifyContent:"center",alignItems:"flex-start",minWidth:svgW,transform:isMobile?"scale(0.88)":"none",transformOrigin:"top center"}}>
+<svg width={svgW} height={svgH} style={{display:"block"}}>
 <defs>
 <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e2e8f0" strokeWidth="0.5"/></pattern>
 <pattern id="grid-large" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#grid)"/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#cbd5e1" strokeWidth="1"/></pattern>
 <pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" strokeWidth="1.5" /></pattern>
 </defs>
 <rect width="100%" height="100%" fill="url(#grid-large)" />
-
-      {/* Tomtegrense som kontekst */}
-      {tomteAreal > 0 && (
-        <g transform="translate(40, 40)">
-          <rect width={tW} height={tH} fill="none" stroke="#94a3b8" strokeWidth={2} strokeDasharray="8,8" />
-          <text x={10} y={20} fontSize={12} fill="#94a3b8" fontWeight="600" style={{fontFamily: "'Courier New', Courier, monospace"}}>TOMTEGRENSE ({tomteAreal} m²)</text>
-        </g>
-      )}
-
-      {renderRects(safeBya, "#334155", true)}
-      {renderRects(safeRE, "#7e22ce", false)}
-      {renderRects(safeRB, "#15803d", false)}
-      {renderRects(safeRI, "#1e3a8a", false)}
-    </svg>
-  </div>
-  <div style={{display:"flex",gap:16,marginTop:16,fontSize:12,color:T.textSecondary, fontFamily: "'Courier New', Courier, monospace"}}>
-    <div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:16,height:16,border:"2px solid #1e3a8a",background:"#fff"}}/>BRA-i</div>
-    <div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:16,height:16,border:"2px solid #15803d",background:"#fff"}}/>BRA-b</div>
-    <div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:16,height:16,border:"2px solid #7e22ce",background:"#fff"}}/>BRA-e</div>
-    <div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:16,height:16,border:"2px solid #334155",background:"url(#hatch)"}}/>BYA</div>
-  </div>
+{tomteAreal>0&&(
+<g transform="translate(40, 40)">
+<rect width={tW} height={tH} fill="none" stroke="#94a3b8" strokeWidth={2} strokeDasharray="8,8" />
+<text x={10} y={22} fontSize={13} fill="#64748b" fontWeight={600} style={{fontFamily:SITEMAP_MONO}}>Tomte ({tomteAreal} m²)</text>
+</g>
+)}
+{renderRects(filteredBya,"#334155",true)}
+{renderRects(filteredRE,"#7e22ce",false)}
+{renderRects(filteredRB,"#15803d",false)}
+{renderRects(filteredRI,"#1e3a8a",false)}
+</svg>
+</div>
+</div>
 </div>
 );
 });
@@ -1118,7 +1163,7 @@ export default function App(){
 
 const renderPage=()=>{switch(tab){
 case"dash":return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
-case"sitemap":return<ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya} updatePos={updatePos} tomte={tomte}/></ErrorBoundary>;
+case"sitemap":return<ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya} updatePos={updatePos} tomte={tomte} isMobile={isMobile}/></ErrorBoundary>;
     case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
     case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
     case"ugrad":return<PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile} totBRAe={totBRAe} totKL={totKL} totBRAi={totBRAi} bodInput={bodInput} setBodInput={setBodInput}/>;
