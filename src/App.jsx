@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, memo, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, memo, useMemo, Component } from "react";
 
 let _ctr = 1;
 const stableId = () => "r" + (_ctr++);
@@ -547,19 +547,68 @@ const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA
   </div>);
 });
 
-const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte}){
-const scale = 20; // 1 meter = 20px
-const gridSnap = 10; // 0.5 meter = 10px snap
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
 
-const renderRects = (items, strokeColor, isBYA) => items.map(r => {
-const l = pf(r.l); const b = pf(r.b);
-if(l===0 || b===0) return null;
-const w = l * scale; const h = b * scale;
-return (
-<g key={r.id} transform={`translate(${r.x || 50}, ${r.y || 50})`} style={{ cursor: "move" }}
+  static getDerivedStateFromError(error) {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error("Visual Plan Crash:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 40, textAlign: "center", background: "#fef2f2", border: "1px solid #f87171", borderRadius: 12 }}>
+          <h2 style={{ color: "#b91c1c", marginBottom: 16 }}>Noe gikk galt i Visuell plan</h2>
+          <button
+            onClick={() => window.location.reload()}
+            style={{ padding: "10px 20px", background: "#ef4444", color: "white", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: "bold" }}
+          >
+            Last siden på nytt
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte}){
+const scale = 20;
+const gridSnap = 10;
+
+const safeRI = rI || [];
+const safeRB = rB || [];
+const safeRE = rE || [];
+const safeBya = bya || [];
+
+const renderRects = (items, strokeColor, isBYA) => {
+  const safeItems = items || [];
+  if (!safeItems.length) return null;
+
+  return safeItems.map(r => {
+    if (!r) return null;
+
+    const l = Number(pf(r.l)) || 0;
+    const b = Number(pf(r.b)) || 0;
+
+    if (!l || !b) return null;
+
+    const w = l * scale;
+    const h = b * scale;
+
+    return (
+<g key={r.id} transform={`translate(${Number(r.x)||50}, ${Number(r.y)||50})`} style={{cursor:"move"}}
 onMouseDown={(e)=>{
+if (!r) return;
 const startX = e.clientX; const startY = e.clientY;
-const origX = r.x||50; const origY = r.y||50;
+const origX = Number(r.x)||50; const origY = Number(r.y)||50;
 const onMove = (mv)=>{
 const newX = origX + (mv.clientX - startX);
 const newY = origY + (mv.clientY - startY);
@@ -569,7 +618,7 @@ updatePos(r.id, Math.round(newX/gridSnap)*gridSnap, Math.round(newY/gridSnap)*gr
 const onUp = ()=>{ window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
 window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
 }}>
-{/ Teknisk Boks */}
+{/* Teknisk Boks */}
 <rect width={w} height={h} fill={isBYA ? "url(#hatch)" : "rgba(255, 255, 255, 0.7)"} stroke={strokeColor} strokeWidth={2} />
 
     {/* Mållinje Lengde (Topp) */}
@@ -577,7 +626,7 @@ window.addEventListener('mousemove', onMove); window.addEventListener('mouseup',
     <line x1={0} y1={-12} x2={0} y2={-4} stroke="#94a3b8" strokeWidth={1.5} />
     <line x1={w} y1={-12} x2={w} y2={-4} stroke="#94a3b8" strokeWidth={1.5} />
     <text x={w/2} y={-12} fontSize={10} fill="#475569" textAnchor="middle" style={{fontFamily: "'Courier New', Courier, monospace"}}>{l.toFixed(2)}</text>
-    
+
     {/* Mållinje Bredde (Høyre) */}
     <line x1={w+8} y1={0} x2={w+8} y2={h} stroke="#94a3b8" strokeWidth={1} />
     <line x1={w+4} y1={0} x2={w+12} y2={0} stroke="#94a3b8" strokeWidth={1.5} />
@@ -585,18 +634,23 @@ window.addEventListener('mousemove', onMove); window.addEventListener('mouseup',
     <text x={w+14} y={h/2 + 3} fontSize={10} fill="#475569" style={{fontFamily: "'Courier New', Courier, monospace"}}>{b.toFixed(2)}</text>
   </g>
 );
-});
+  });
+};
 
 // Kalkuler ca. dimensjoner for tomtegrense (3:2 forhold)
-const tomteAreal = pf(tomte);
+const tomteAreal = Number(pf(tomte)) || 0;
 const tW = tomteAreal > 0 ? Math.round(Math.sqrt(tomteAreal * 1.5)) * scale : 0;
 const tH = tomteAreal > 0 ? Math.round(tomteAreal / (tW/scale)) * scale : 0;
+
+if (!safeRI.length && !safeRB.length && !safeRE.length && !safeBya.length && tomteAreal === 0) {
+  return <div style={{ padding: 40, textAlign: "center", color: T.textSecondary, background: T.surface, borderRadius: T.radius, border: `1px solid ${T.border}` }}>Ingen rom eller tomtegrenser å vise i visuell plan enda.</div>;
+}
 
 return (
 <div>
 <div style={{marginBottom:20}}><div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan <span style={{padding:"3px 8px",background:T.surfaceHigh,border:`1px solid ${T.border}`,color:T.textSecondary,fontSize:10,borderRadius:4,verticalAlign:"middle"}}>CAD Modus</span></div><div style={{fontSize:13,color:T.textSecondary}}>Teknisk oversikt over arealbruk. Elementer snapper til grid (0.5m).</div></div>
-<div style={{width:"100%", height:"650px", background:"#f8fafc", border:`1px solid ${T.border}`, borderRadius:T.radius, overflow:"hidden", position:"relative", boxShadow:T.shadow}}>
-<svg width="100%" height="100%">
+<div style={{width:"100%", height:"650px", background:"#f8fafc", border:`1px solid ${T.border}`, borderRadius:T.radius, overflow:"auto", position:"relative", boxShadow:T.shadow}}>
+<svg width={1200} height={800}>
 <defs>
 <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e2e8f0" strokeWidth="0.5"/></pattern>
 <pattern id="grid-large" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#grid)"/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#cbd5e1" strokeWidth="1"/></pattern>
@@ -612,10 +666,10 @@ return (
         </g>
       )}
 
-      {renderRects(bya, "#334155", true)}
-      {renderRects(rE, "#7e22ce", false)}
-      {renderRects(rB, "#15803d", false)}
-      {renderRects(rI, "#1e3a8a", false)}
+      {renderRects(safeBya, "#334155", true)}
+      {renderRects(safeRE, "#7e22ce", false)}
+      {renderRects(safeRB, "#15803d", false)}
+      {renderRects(safeRI, "#1e3a8a", false)}
     </svg>
   </div>
   <div style={{display:"flex",gap:16,marginTop:16,fontSize:12,color:T.textSecondary, fontFamily: "'Courier New', Courier, monospace"}}>
@@ -1064,7 +1118,7 @@ export default function App(){
 
 const renderPage=()=>{switch(tab){
 case"dash":return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
-case"sitemap":return<PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya} updatePos={updatePos} tomte={tomte}/>;
+case"sitemap":return<ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya} updatePos={updatePos} tomte={tomte}/></ErrorBoundary>;
     case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
     case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
     case"ugrad":return<PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile} totBRAe={totBRAe} totKL={totKL} totBRAi={totBRAi} bodInput={bodInput} setBodInput={setBodInput}/>;
