@@ -53,19 +53,20 @@ const roomNetto=(l,b)=>pf(l)*pf(b);
 const roomBrutto=(l,b,v)=>(pf(l)+pf(v)*2)*(pf(b)+pf(v)*2);
 const byaBYA=(l,b,v,type)=>{const br=roomBrutto(l,b,v);const f=(type==="Overbygd terrasse"||type==="Takoverbygg")?0.5:1;return{bya:br*f,netto:pf(l)*pf(b),f};};
 
-const PL_SCALE=20;
+const PL_SCALE=40;
+const meterToMm=value=>`${Math.round(pf(value)*1000)} mm`;
 const normalizeUnit=u=>{if(u==null||u==="")return ENHETER[0];const s=String(u).trim();if(s.toLowerCase()==="felles")return"Felles";if(ENHETER.includes(s))return s;return ENHETER[0];};
 const unitShortLabel=u=>{const n=normalizeUnit(u);if(n==="Felles")return"Felles";if(n==="Enhet A")return"A";if(n==="Enhet B")return"B";if(n==="Enhet C")return"C";return n.replace(/^Enhet\s+/i,"");};
 const isFellesUnit=u=>normalizeUnit(u)==="Felles";
 
 function collectFloorRooms(floorKey,rI,rB,rE,bya){
 const out=[];
-const add=(r,cat)=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;if((r.etasje||ETASJER[0])!==floorKey)return;const u=normalizeUnit(r.unit);const fel=isFellesUnit(u);out.push({id:r.id,cat,type:r.type||"",x:Number(r.x)||50,y:Number(r.y)||50,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,unitLabel:unitShortLabel(u),isFelles:fel,isBYA:false});};
+const add=(r,cat)=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;if((r.etasje||ETASJER[0])!==floorKey)return;out.push({id:r.id,cat,type:r.type||"",x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:false});};
 (rI||[]).forEach(r=>add(r,"i"));
 (rB||[]).forEach(r=>add(r,"b"));
 (rE||[]).forEach(r=>add(r,"e"));
 if(floorKey===ETASJER[0]){
-(bya||[]).forEach(r=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;out.push({id:r.id,cat:"bya",type:r.type||"BYA",x:Number(r.x)||50,y:Number(r.y)||50,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,unitLabel:"BYA",isFelles:false,isBYA:true});});
+(bya||[]).forEach(r=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;out.push({id:r.id,cat:"bya",type:r.type||"BYA",x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:true});});
 }
 return out;
 }
@@ -87,23 +88,23 @@ return{rows,order,groups};
 }
 
 function buildFloorSvgXml(uid,floorTitle,rooms,tomteAreal,tW,tH){
-const W=1500,H=950;
+const W=2200,H=1500;
 const box=floorBBox(rooms,20);
 let outer="";
 if(box&&box.innerW>0&&box.innerH>0){
 const dim=18;
 const ox=box.minX,oy=box.minY,bw=box.maxX-box.minX,bh=box.maxY-box.minY;
 const yLine=oy-dim;
-outer=`<g stroke="#64748b" stroke-width="1.2" fill="none"><line x1="${ox}" y1="${yLine}" x2="${ox+bw}" y2="${yLine}"/><line x1="${ox}" y1="${oy-dim-4}" x2="${ox}" y2="${oy}"/><line x1="${ox+bw}" y1="${oy-dim-4}" x2="${ox+bw}" y2="${oy}"/><text x="${ox+bw/2}" y="${yLine-6}" text-anchor="middle" font-size="12" fill="#334155" font-family="Arial,sans-serif">${(bw/PL_SCALE).toFixed(2)} m</text><line x1="${box.maxX+dim}" y1="${oy}" x2="${box.maxX+dim}" y2="${oy+bh}"/><line x1="${box.maxX+dim-4}" y1="${oy}" x2="${box.maxX+dim+4}" y2="${oy}"/><line x1="${box.maxX+dim-4}" y1="${oy+bh}" x2="${box.maxX+dim+4}" y2="${oy+bh}"/><text transform="rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})" x="${box.maxX+dim+14}" y="${oy+bh/2}" font-size="12" fill="#334155" font-family="Arial,sans-serif" dominant-baseline="middle">${(bh/PL_SCALE).toFixed(2)} m</text></g>`;
+outer=`<g stroke="#64748b" stroke-width="1.2" fill="none"><line x1="${ox}" y1="${yLine}" x2="${ox+bw}" y2="${yLine}"/><line x1="${ox}" y1="${oy-dim-4}" x2="${ox}" y2="${oy}"/><line x1="${ox+bw}" y1="${oy-dim-4}" x2="${ox+bw}" y2="${oy}"/><text x="${ox+bw/2}" y="${yLine-6}" text-anchor="middle" font-size="12" fill="#334155" font-family="Arial,sans-serif">${meterToMm(bw/PL_SCALE)}</text><line x1="${box.maxX+dim}" y1="${oy}" x2="${box.maxX+dim}" y2="${oy+bh}"/><line x1="${box.maxX+dim-4}" y1="${oy}" x2="${box.maxX+dim+4}" y2="${oy}"/><line x1="${box.maxX+dim-4}" y1="${oy+bh}" x2="${box.maxX+dim+4}" y2="${oy+bh}"/><text transform="rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})" x="${box.maxX+dim+14}" y="${oy+bh/2}" font-size="12" fill="#334155" font-family="Arial,sans-serif" dominant-baseline="middle">${meterToMm(bh/PL_SCALE)}</text></g>`;
 }
-const tomteG=tomteAreal>0&&tW>0&&tH>0?`<g transform="translate(40,40)"><rect width="${tW}" height="${tH}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8"/><text x="8" y="20" font-size="12" fill="#64748b" font-family="Arial,sans-serif">Tomte ${tomteAreal} m²</text></g>`:"";
+const tomteG=tomteAreal>0&&tW>0&&tH>0?`<g transform="translate(40,40)"><rect width="${tW}" height="${tH}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8"/></g>`:"";
 const roomEls=rooms.map(r=>{
 const fill=r.isBYA?`url(#${uid}-hatch)`:"#ffffff";
 const stroke="#111827";
 const sw=2.2;
 const name=String(r.type||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const areaStr=(r.area||0).toFixed(1);
-return`<g id="r-${r.id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2-4}" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a" font-family="Arial,sans-serif">${name}</text><text x="${r.x+r.w/2}" y="${r.y+r.h/2+18}" text-anchor="middle" font-size="14" fill="#334155" font-family="Courier New, monospace">${areaStr} m²</text></g>`;
+return`<g id="r-${r.id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2-4}" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a" font-family="Arial,sans-serif">${name}</text><text x="${r.x+r.w/2}" y="${r.y+r.h/2+18}" text-anchor="middle" font-size="14" fill="#334155" font-family="Courier New, monospace">${areaStr} m²</text></g>`;
 }).join("");
 return`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><pattern id="${uid}-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8edf0" stroke-width="0.5"/></pattern><pattern id="${uid}-gl" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#${uid}-grid)"/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8dee6" stroke-width="1"/></pattern><pattern id="${uid}-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45 0 0)"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="1.2"/></pattern></defs><rect width="100%" height="100%" fill="url(#${uid}-gl)"/>${tomteG}${roomEls}${outer}<text x="24" y="28" font-size="13" font-weight="700" fill="#334155" font-family="Arial,sans-serif">${String(floorTitle).replace(/&/g,"&amp;")}</text></svg>`;
 }
@@ -167,16 +168,15 @@ const iStyle={padding:"8px 12px",border:`1px solid ${T.border}`,borderRadius:T.r
 
 function useIsMobile(bp=768){const[m,s]=useState(typeof window!=="undefined"?window.innerWidth<bp:false);useEffect(()=>{const h=()=>s(window.innerWidth<bp);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[bp]);return m;}
 
-const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,unit,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
+const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
   const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);
   const commit=()=>onCommit(id,tp,lt,bt,vt,ht,et);
   const netto=roomNetto(lt,bt);const brutto=roomBrutto(lt,bt,vt);
   const hVal=pf(ht);const needsH24=showHeight&&VARIG_OPPHOLD.includes(tp);const needsH22=showHeight&&IKKE_VARIG.includes(tp);
   const hWarn24=needsH24&&hVal>0&&hVal<2.4;const hWarn22=needsH22&&hVal>0&&hVal<2.2;const hLow=showHeight&&hVal>0&&hVal<1.9;
   return(<>
-    <div style={{display:"grid",gridTemplateColumns:showFloor?(showHeight?"110px 80px 90px 1fr 1fr 50px 50px 50px 50px 24px":"110px 80px 90px 1fr 1fr 60px 60px 60px 24px"):(showHeight?"120px 80px 1fr 1fr 60px 60px 50px 50px 28px":"120px 80px 1fr 1fr 70px 60px 60px 28px"),gap:4,padding:"8px 14px",borderBottom:`1px solid ${T.borderLight}`,alignItems:"center",background:hLow?T.redLight:(hWarn24||hWarn22)?T.amberLight:"transparent",transition:"background 0.15s"}}>
+    <div style={{display:"grid",gridTemplateColumns:showFloor?(showHeight?"130px 90px 1fr 1fr 60px 60px 55px 55px 24px":"130px 90px 1fr 1fr 70px 60px 60px 24px"):(showHeight?"140px 1fr 1fr 70px 70px 60px 60px 28px":"140px 1fr 1fr 80px 70px 70px 28px"),gap:4,padding:"8px 14px",borderBottom:`1px solid ${T.borderLight}`,alignItems:"center",background:hLow?T.redLight:(hWarn24||hWarn22)?T.amberLight:"transparent",transition:"background 0.15s"}}>
       <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{types.map(t=><option key={t}>{t}</option>)}</select>
-      <select value={un} onChange={e=>{setUn(e.target.value);onCommit(id,tp,lt,bt,vt,ht,et,e.target.value);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{ENHETER.map(u=><option key={u}>{u}</option>)}</select>
       {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
       <input type="text" inputMode="decimal" value={lt} onChange={e=>setLt(e.target.value)} onBlur={commit} placeholder="0.00" style={iStyle}/>
       <input type="text" inputMode="decimal" value={bt} onChange={e=>setBt(e.target.value)} onBlur={commit} placeholder="0.00" style={iStyle}/>
@@ -194,7 +194,7 @@ const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,unit,t
   );
 });
 
-const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,unit,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
+const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
   const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);
   const commit=()=>onCommit(id,tp,lt,bt,vt,ht,et);
   const netto=roomNetto(lt,bt);const hVal=pf(ht);
@@ -203,8 +203,7 @@ const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,unit,typ
     <div style={{padding:14,borderBottom:`1px solid ${T.borderLight}`,background:hLow?T.redLight:(hWarn24||hWarn22)?T.amberLight:T.surface,transition:"background 0.15s"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:6}}>
         <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:13,background:T.surfaceHigh,color:T.text,flex:1,fontFamily:T.font}}>{types.map(t=><option key={t}>{t}</option>)}</select>
-        <select value={un} onChange={e=>{setUn(e.target.value);onCommit(id,tp,lt,bt,vt,ht,et,e.target.value);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:90,fontFamily:T.font}}>{ENHETER.map(u=><option key={u}>{u}</option>)}</select>
-        {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.primary,width:90,fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
+        {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.primary,width:110,fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
         <button onClick={()=>onDelete(id)} disabled={!canDelete} style={{background:"none",border:"none",cursor:canDelete?"pointer":"default",color:canDelete?T.textMuted:"#e2e8f0",fontSize:20,padding:"0 4px"}}>{"×"}</button>
       </div>
       <div style={{display:"grid",gridTemplateColumns:showHeight?"1fr 1fr 1fr 1fr":"1fr 1fr 1fr",gap:8,marginBottom:8}}>
@@ -653,7 +652,7 @@ const tW=tomteAreal>0?Math.round(Math.sqrt(tomteAreal*1.5))*scale:0;
 const tH=tomteAreal>0?Math.round(tomteAreal/(tW/scale))*scale:0;
 const floorsToShow=useMemo(()=>floorsWithRoomData(safeRI,safeRB,safeRE,safeBya),[safeRI,safeRB,safeRE,safeBya]);
 const totalRows=safeRI.length+safeRB.length+safeRE.length+safeBya.length;
-const svgW=1200,svgH=800;
+const svgW=2200,svgH=1500;
 
 if(totalRows===0&&tomteAreal===0){
 return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom eller tomtegrenser å vise i visuell plan enda.</div>;
@@ -681,11 +680,11 @@ return(
 <line x1={ox} y1={yLine} x2={ox+bw} y2={yLine}/>
 <line x1={ox} y1={oy-dim-4} x2={ox} y2={oy}/>
 <line x1={ox+bw} y1={oy-dim-4} x2={ox+bw} y2={oy}/>
-<text x={ox+bw/2} y={yLine-6} textAnchor="middle" fontSize={12} fill="#334155" style={{fontFamily:SITEMAP_MONO,fontWeight:600}}>{(bw/scale).toFixed(2)} m</text>
+<text x={ox+bw/2} y={yLine-6} textAnchor="middle" fontSize={12} fill="#334155" style={{fontFamily:SITEMAP_MONO,fontWeight:600}}>{meterToMm(bw/scale)}</text>
 <line x1={box.maxX+dim} y1={oy} x2={box.maxX+dim} y2={oy+bh}/>
 <line x1={box.maxX+dim-4} y1={oy} x2={box.maxX+dim+4} y2={oy}/>
 <line x1={box.maxX+dim-4} y1={oy+bh} x2={box.maxX+dim+4} y2={oy+bh}/>
-<text x={box.maxX+dim+14} y={oy+bh/2} fontSize={12} fill="#334155" dominantBaseline="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}} transform={`rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})`}>{(bh/scale).toFixed(2)} m</text>
+<text x={box.maxX+dim+14} y={oy+bh/2} fontSize={12} fill="#334155" dominantBaseline="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}} transform={`rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})`}>{meterToMm(bh/scale)}</text>
 </g>
 );
 };
@@ -694,7 +693,7 @@ return(
 <div style={{padding:20,maxWidth:"100%",margin:"0 auto",boxSizing:"border-box"}}>
 <div style={{marginBottom:16}}>
 <div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan</div>
-<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>Én plantegning per etasje i ren plantegning-stil med tydelige mål og større tekst.</div>
+<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>Én stor plantegning per etasje i ren plantegning-stil med mål i millimeter.</div>
 </div>
 
 <div style={{display:"flex",flexWrap:"wrap",gap:16,marginBottom:16,alignItems:"center",padding:"12px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radiusSm}}>
@@ -713,8 +712,8 @@ const pid=`${uid}-f${fi}`;
 return(
 <section key={floorName} style={{marginBottom:28}}>
 <h2 style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:10,fontFamily:T.font}}>{floorName}</h2>
-<div style={{width:"100%",maxHeight:isMobile?620:760,background:"#f8fafc",border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",boxShadow:T.shadow}}>
-<div style={{padding:16,display:"flex",justifyContent:"center",minWidth:svgW,transform:isMobile?"scale(0.98)":"none",transformOrigin:"top center"}}>
+<div style={{width:"100%",maxHeight:isMobile?920:1100,background:"#f8fafc",border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",boxShadow:T.shadow}}>
+<div style={{padding:24,display:"flex",justifyContent:"center",minWidth:svgW}}>
 <svg width={svgW} height={svgH} style={{display:"block"}}>
 <defs>
 <pattern id={`${pid}-grid`} width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8edf0" strokeWidth="0.5"/></pattern>
@@ -725,7 +724,7 @@ return(
 {floorName===ETASJER[0]&&tomteAreal>0&&(
 <g transform="translate(40, 40)">
 <rect width={tW} height={tH} fill="none" stroke="#94a3b8" strokeWidth={2} strokeDasharray="8,8" />
-<text x={8} y={20} fontSize={12} fill="#64748b" fontWeight={600} style={{fontFamily:SITEMAP_MONO}}>Tomte {tomteAreal} m²</text>
+
 </g>
 )}
 {rooms.map((rm)=>{
@@ -737,8 +736,8 @@ const canShow=rm.w>=90&&rm.h>=56;
 return(
 <g key={rm.id}>
 <rect x={rm.x} y={rm.y} width={rm.w} height={rm.h} fill={fill} stroke={stroke} strokeWidth={2.4}/>
-{canShow&&<text x={rm.x+rm.w/2} y={titleY} textAnchor="middle" fontSize={15} fontWeight={700} fill="#0f172a" style={{fontFamily:T.font}} pointerEvents="none">{rm.type}</text>}
-{canShow&&<text x={rm.x+rm.w/2} y={areaY} textAnchor="middle" fontSize={13} fill="#334155" style={{fontFamily:SITEMAP_MONO}} pointerEvents="none">{rm.area.toFixed(1)} m²</text>}
+{canShow&&<text x={rm.x+rm.w/2} y={titleY} textAnchor="middle" fontSize={24} fontWeight={700} fill="#0f172a" style={{fontFamily:T.font}} pointerEvents="none">{rm.type}</text>}
+{canShow&&<text x={rm.x+rm.w/2} y={areaY} textAnchor="middle" fontSize={20} fill="#334155" style={{fontFamily:SITEMAP_MONO}} pointerEvents="none">{rm.area.toFixed(1)} m²</text>}
 </g>
 );
 })}
@@ -1024,7 +1023,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           if(rooms.length===0)continue;
           const svg=buildFloorSvgXml("pdf"+fi,floorName,rooms,tomtePdf,tWpdf,tHpdf);
           const png=await svgXmlToPngDataUrl(svg);
-          const imgW=cw;const imgH=imgW*(950/1500);
+          const imgW=cw;const imgH=imgW*(1500/2200);
           if(y+imgH+16>270){doc.addPage();y=18;}
           doc.setFont("helvetica","bold");doc.setFontSize(11);gray(30);doc.text("Plantegning — "+floorName,mg,y+4);y+=8;
           doc.addImage(png,"PNG",mg,y,imgW,imgH);
