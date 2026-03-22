@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, memo, useMemo, Component } from "react";
+import { useState, useRef, useEffect, useCallback, memo, useMemo, Component, useId } from "react";
 
 let _ctr = 1;
 const stableId = () => "r" + (_ctr++);
@@ -52,6 +52,78 @@ const pf=v=>{if(typeof v==="number")return v||0;if(!v||typeof v!=="string")retur
 const roomNetto=(l,b)=>pf(l)*pf(b);
 const roomBrutto=(l,b,v)=>(pf(l)+pf(v)*2)*(pf(b)+pf(v)*2);
 const byaBYA=(l,b,v,type)=>{const br=roomBrutto(l,b,v);const f=(type==="Overbygd terrasse"||type==="Takoverbygg")?0.5:1;return{bya:br*f,netto:pf(l)*pf(b),f};};
+
+const PL_SCALE=20;
+const normalizeUnit=u=>{if(u==null||u==="")return ENHETER[0];const s=String(u).trim();if(s.toLowerCase()==="felles")return"Felles";if(ENHETER.includes(s))return s;return ENHETER[0];};
+const unitShortLabel=u=>{const n=normalizeUnit(u);if(n==="Felles")return"Felles";if(n==="Enhet A")return"A";if(n==="Enhet B")return"B";if(n==="Enhet C")return"C";return n.replace(/^Enhet\s+/i,"");};
+const isFellesUnit=u=>normalizeUnit(u)==="Felles";
+
+function collectFloorRooms(floorKey,rI,rB,rE,bya){
+const out=[];
+const add=(r,cat)=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;if((r.etasje||ETASJER[0])!==floorKey)return;const u=normalizeUnit(r.unit);const fel=isFellesUnit(u);out.push({id:r.id,cat,type:r.type||"",x:Number(r.x)||50,y:Number(r.y)||50,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,unitLabel:unitShortLabel(u),isFelles:fel,isBYA:false});};
+(rI||[]).forEach(r=>add(r,"i"));
+(rB||[]).forEach(r=>add(r,"b"));
+(rE||[]).forEach(r=>add(r,"e"));
+if(floorKey===ETASJER[0]){
+(bya||[]).forEach(r=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;out.push({id:r.id,cat:"bya",type:r.type||"BYA",x:Number(r.x)||50,y:Number(r.y)||50,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,unitLabel:"BYA",isFelles:false,isBYA:true});});
+}
+return out;
+}
+
+function floorsWithRoomData(rI,rB,rE,bya){return ETASJER.filter(f=>collectFloorRooms(f,rI,rB,rE,bya).length>0);}
+
+function floorBBox(rooms,padding=16){if(!rooms.length)return null;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;rooms.forEach(r=>{minX=Math.min(minX,r.x);minY=Math.min(minY,r.y);maxX=Math.max(maxX,r.x+r.w);maxY=Math.max(maxY,r.y+r.h);});return{minX:minX-padding,minY:minY-padding,maxX:maxX+padding,maxY:maxY+padding,w:(maxX-minX)+2*padding,h:(maxY-minY)+2*padding,cx:minX,cy:minY,innerW:maxX-minX,innerH:maxY-minY};}
+function aggregateBraRowsByUnit(rI,rB,rE,klRows){
+const rows=[];
+const push=(r,src)=>{if(!r)return;const n=roomNetto(r.l,r.b);if(n<=0&&pf(r.l)<=0)return;rows.push({...r,src, n: n,normalizedUnit:normalizeUnit(r.unit)});};
+(rI||[]).forEach(r=>push(r,"BRA-i"));
+(rB||[]).forEach(r=>push(r,"BRA-b"));
+(rE||[]).forEach(r=>push(r,"BRA-e"));
+(klRows||[]).forEach(r=>push(r,"KL"));
+const order=["Enhet A","Enhet B","Enhet C","Felles"];
+const groups={};order.forEach(u=>{groups[u]={rows:[],total:0,floors:{}};});
+rows.forEach(r=>{const u=r.normalizedUnit;if(!groups[u])groups[u]={rows:[],total:0,floors:{}};groups[u].rows.push(r);groups[u].total+=r.n;const fl=r.etasje||ETASJER[0];if(!groups[u].floors[fl])groups[u].floors[fl]=0;groups[u].floors[fl]+=r.n;});
+return{rows,order,groups};
+}
+
+function buildFloorSvgXml(uid,floorTitle,rooms,tomteAreal,tW,tH){
+const W=1200,H=800;
+const box=floorBBox(rooms,20);
+let outer="";
+if(box&&box.innerW>0&&box.innerH>0){
+const dim=18;
+const ox=box.minX,oy=box.minY,bw=box.maxX-box.minX,bh=box.maxY-box.minY;
+const yLine=oy-dim;
+outer=`<g stroke="#64748b" stroke-width="1.2" fill="none"><line x1="${ox}" y1="${yLine}" x2="${ox+bw}" y2="${yLine}"/><line x1="${ox}" y1="${oy-dim-4}" x2="${ox}" y2="${oy}"/><line x1="${ox+bw}" y1="${oy-dim-4}" x2="${ox+bw}" y2="${oy}"/><text x="${ox+bw/2}" y="${yLine-6}" text-anchor="middle" font-size="12" fill="#334155" font-family="Arial,sans-serif">${(bw/PL_SCALE).toFixed(2)} m</text><line x1="${box.maxX+dim}" y1="${oy}" x2="${box.maxX+dim}" y2="${oy+bh}"/><line x1="${box.maxX+dim-4}" y1="${oy}" x2="${box.maxX+dim+4}" y2="${oy}"/><line x1="${box.maxX+dim-4}" y1="${oy+bh}" x2="${box.maxX+dim+4}" y2="${oy+bh}"/><text transform="rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})" x="${box.maxX+dim+14}" y="${oy+bh/2}" font-size="12" fill="#334155" font-family="Arial,sans-serif" dominant-baseline="middle">${(bh/PL_SCALE).toFixed(2)} m</text></g>`;
+}
+const tomteG=tomteAreal>0&&tW>0&&tH>0?`<g transform="translate(40,40)"><rect width="${tW}" height="${tH}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8"/><text x="8" y="20" font-size="12" fill="#64748b" font-family="Arial,sans-serif">Tomte ${tomteAreal} m²</text></g>`:"";
+const roomEls=rooms.map(r=>{
+const fill=r.isBYA?`url(#${uid}-hatch)`:(r.isFelles?"#e8edf3":"#fafbfc");
+const stroke=r.isFelles?"#94a3b8":"#1e293b";
+const sw=r.isFelles?1:1.2;
+const name=String(r.type||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const ul=String(r.unitLabel||"").replace(/&/g,"&amp;");
+const areaStr=(r.area||0).toFixed(1);
+return`<g id="r-${r.id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2-10}" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a" font-family="Arial,sans-serif">${name}</text><text x="${r.x+r.w/2}" y="${r.y+r.h/2+4}" text-anchor="middle" font-size="10" fill="${r.isFelles?"#64748b":"#475569"}" font-family="Arial,sans-serif">${ul}</text><text x="${r.x+r.w/2}" y="${r.y+r.h/2+18}" text-anchor="middle" font-size="10" fill="#334155" font-family="Arial,sans-serif">${areaStr} m²</text></g>`;
+}).join("");
+return`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><pattern id="${uid}-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8edf0" stroke-width="0.5"/></pattern><pattern id="${uid}-gl" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#${uid}-grid)"/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8dee6" stroke-width="1"/></pattern><pattern id="${uid}-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45 0 0)"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="1.2"/></pattern></defs><rect width="100%" height="100%" fill="url(#${uid}-gl)"/>${tomteG}${roomEls}${outer}<text x="24" y="28" font-size="13" font-weight="700" fill="#334155" font-family="Arial,sans-serif">${String(floorTitle).replace(/&/g,"&amp;")}</text></svg>`;
+}
+
+async function svgXmlToPngDataUrl(svgXml){
+const blob=new Blob([svgXml],{type:"image/svg+xml;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+try{
+const img=new Image();
+await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+const canvas=document.createElement("canvas");
+canvas.width=1200;canvas.height=800;
+const ctx=canvas.getContext("2d");
+ctx.fillStyle="#f8fafc";
+ctx.fillRect(0,0,1200,800);
+ctx.drawImage(img,0,0);
+return canvas.toDataURL("image/png");
+}finally{URL.revokeObjectURL(url);}
+}
 
 const T = {
   bg: "#f7f9fc",
@@ -497,8 +569,8 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
 
     {hWarns>0&&<div style={{padding:"12px 16px",background:T.amberLight,border:"1px solid #fde68a",borderRadius:10,marginBottom:16,display:"flex",alignItems:"center",gap:10}}><span style={{fontSize:18}}>{"⚠"}</span><div><div style={{fontSize:13,fontWeight:600,color:"#92400e"}}>{hWarns} rom med takhøyde under 2,4 m (TEK17)</div><div style={{fontSize:12,color:"#a16207"}}>Rom for varig opphold krever minst 2,4 m takhøyde.</div></div></div>}
     <RoomTable rows={rI} onCommit={commitRI} onDelete={deleteRI} onAdd={addRI} types={ROM_I} col="#1d4ed8" label="BRA-i" showHeight={true} showFloor={true} isMobile={isMobile}/>
-    <RoomTable rows={rB} onCommit={commitRB} onDelete={deleteRB} onAdd={addRB} types={ROM_B} col={T.green} label="BRA-b" showHeight={true} isMobile={isMobile}/>
-    <RoomTable rows={rE} onCommit={commitRE} onDelete={deleteRE} onAdd={addRE} types={ROM_E} col={T.purple} label="BRA-e" showHeight={true} isMobile={isMobile}/>
+    <RoomTable rows={rB} onCommit={commitRB} onDelete={deleteRB} onAdd={addRB} types={ROM_B} col={T.green} label="BRA-b" showHeight={true} showFloor={true} isMobile={isMobile}/>
+    <RoomTable rows={rE} onCommit={commitRE} onDelete={deleteRE} onAdd={addRE} types={ROM_E} col={T.purple} label="BRA-e" showHeight={true} showFloor={true} isMobile={isMobile}/>
     <div style={{padding:"10px 14px",background:T.indigoLight,border:"1px solid #c7d2fe",borderRadius:T.radiusSm,marginBottom:8,fontSize:12,color:"#4338ca",lineHeight:1.5}}>
       <b>Kjeller og Loft</b> — Måleverdig areal krever fri høyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"²"}</b>
     </div>
@@ -580,149 +652,124 @@ class ErrorBoundary extends Component {
 }
 
 const SITEMAP_MONO = '"Roboto Mono", monospace';
-const AREA_DIM_HIDE_M2 = 2.5;
 
 const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte,isMobile=false}){
-const scale = 20;
-const gridSnap = 10;
-const [activeFloor,setActiveFloor]=useState(1);
-const floorLabel=activeFloor===1?ETASJER[0]:ETASJER[1];
-
-const safeRI=rI||[];
-const safeRB=rB||[];
-const safeRE=rE||[];
-const safeBya=bya||[];
-
-const filteredRI=useMemo(()=>safeRI.filter(r=>r&&(r.etasje||ETASJER[0])===floorLabel),[safeRI,floorLabel]);
-const filteredRB=useMemo(()=>safeRB.filter(r=>r&&(r.etasje||ETASJER[0])===floorLabel),[safeRB,floorLabel]);
-const filteredRE=useMemo(()=>safeRE.filter(r=>r&&(r.etasje||ETASJER[0])===floorLabel),[safeRE,floorLabel]);
-const filteredBya=useMemo(()=>(activeFloor===1?safeBya:[]),[safeBya,activeFloor]);
-
-const renderRects=(items,strokeColor,isBYA)=>{
-const safeItems=items||[];
-if(!safeItems.length)return null;
-const dimStroke="#64748b";
-const dimPad=22;
-const tick=8;
-const fs=13;
-
-return safeItems.map(r=>{
-if(!r)return null;
-const l=Number(pf(r.l))||0;
-const b=Number(pf(r.b))||0;
-if(!l||!b)return null;
-const w=l*scale;
-const h=b*scale;
-const areaM2=l*b;
-const showDims=areaM2>=AREA_DIM_HIDE_M2;
-const yDim=-dimPad;
-const xDim=w+dimPad;
-
-return(
-<g key={r.id} transform={`translate(${Number(r.x)||50}, ${Number(r.y)||50})`} style={{cursor:"move"}}
-onMouseDown={(e)=>{
-if(!r)return;
-const startX=e.clientX;const startY=e.clientY;
-const origX=Number(r.x)||50;const origY=Number(r.y)||50;
-const onMove=(mv)=>{
-const newX=origX+(mv.clientX-startX);
-const newY=origY+(mv.clientY-startY);
-updatePos(r.id,Math.round(newX/gridSnap)*gridSnap,Math.round(newY/gridSnap)*gridSnap);
-};
-const onUp=()=>{window.removeEventListener("mousemove",onMove);window.removeEventListener("mouseup",onUp);};
-window.addEventListener("mousemove",onMove);window.addEventListener("mouseup",onUp);
-}}>
-<rect width={w} height={h} fill={isBYA?"url(#hatch)":"none"} stroke={strokeColor} strokeWidth={2}/>
-
-{showDims&&(
-<>
-<line x1={0} y1={yDim} x2={w} y2={yDim} stroke={dimStroke} strokeWidth={1.25}/>
-<line x1={0} y1={yDim-tick/2} x2={0} y2={yDim+tick/2} stroke={dimStroke} strokeWidth={1.25}/>
-<line x1={w} y1={yDim-tick/2} x2={w} y2={yDim+tick/2} stroke={dimStroke} strokeWidth={1.25}/>
-<text x={w/2} y={yDim-6} fontSize={fs} fill="#334155" textAnchor="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}}>{l.toFixed(2)}</text>
-
-<line x1={xDim} y1={0} x2={xDim} y2={h} stroke={dimStroke} strokeWidth={1.25}/>
-<line x1={xDim-tick/2} y1={0} x2={xDim+tick/2} y2={0} stroke={dimStroke} strokeWidth={1.25}/>
-<line x1={xDim-tick/2} y1={h} x2={xDim+tick/2} y2={h} stroke={dimStroke} strokeWidth={1.25}/>
-<text x={xDim+10} y={h/2} fontSize={fs} fill="#334155" dominantBaseline="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}} transform={`rotate(-90 ${xDim+10} ${h/2})`}>{b.toFixed(2)}</text>
-</>
-)}
-</g>
-);
-});
-};
-
+const scale=PL_SCALE;
+const gridSnap=10;
+const uid=useId();
+const[selectedRoomId,setSelectedRoomId]=useState(null);
+const safeRI=rI||[],safeRB=rB||[],safeRE=rE||[],safeBya=bya||[];
 const tomteAreal=Number(pf(tomte))||0;
 const tW=tomteAreal>0?Math.round(Math.sqrt(tomteAreal*1.5))*scale:0;
 const tH=tomteAreal>0?Math.round(tomteAreal/(tW/scale))*scale:0;
-
+const floorsToShow=useMemo(()=>floorsWithRoomData(safeRI,safeRB,safeRE,safeBya),[safeRI,safeRB,safeRE,safeBya]);
 const totalRows=safeRI.length+safeRB.length+safeRE.length+safeBya.length;
-const floorRows=filteredRI.length+filteredRB.length+filteredRE.length+filteredBya.length;
+const svgW=1200,svgH=800;
 
 if(totalRows===0&&tomteAreal===0){
 return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom eller tomtegrenser å vise i visuell plan enda.</div>;
 }
-if(floorRows===0&&tomteAreal===0){
-return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom i {floorLabel}. Velg etasje i BRA-tabellene, eller bytt etasje her.</div>;
+if(floorsToShow.length===0&&tomteAreal===0){
+return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom fordelt på etasjer. Fyll inn BRA/BYA og etasje.</div>;
 }
 
 const legendItems=[
-{label:"BRA-i",stroke:"#1e3a8a",fill:"#fff"},
-{label:"BRA-b",stroke:"#15803d",fill:"#fff"},
-{label:"BRA-e",stroke:"#7e22ce",fill:"#fff"},
-{label:"BYA",stroke:"#334155",hatch:true},
+{label:"BRA-i",stroke:"#334155",fill:"#fafbfc"},
+{label:"BRA-b",stroke:"#334155",fill:"#fafbfc"},
+{label:"BRA-e",stroke:"#334155",fill:"#fafbfc"},
+{label:"BYA",stroke:"#475569",hatch:true},
+{label:"Felles",stroke:"#94a3b8",fill:"#e8edf3"},
 ];
-const svgW=1200;
-const svgH=800;
+
+const renderOuterDims=(rooms)=>{
+if(!rooms.length)return null;
+const box=floorBBox(rooms,20);
+if(!box||box.innerW<=0||box.innerH<=0)return null;
+const dim=18;
+const ox=box.minX,oy=box.minY,bw=box.maxX-box.minX,bh=box.maxY-box.minY;
+const yLine=oy-dim;
+return(
+<g stroke="#64748b" strokeWidth={1.2} fill="none">
+<line x1={ox} y1={yLine} x2={ox+bw} y2={yLine}/>
+<line x1={ox} y1={oy-dim-4} x2={ox} y2={oy}/>
+<line x1={ox+bw} y1={oy-dim-4} x2={ox+bw} y2={oy}/>
+<text x={ox+bw/2} y={yLine-6} textAnchor="middle" fontSize={12} fill="#334155" style={{fontFamily:SITEMAP_MONO,fontWeight:600}}>{(bw/scale).toFixed(2)} m</text>
+<line x1={box.maxX+dim} y1={oy} x2={box.maxX+dim} y2={oy+bh}/>
+<line x1={box.maxX+dim-4} y1={oy} x2={box.maxX+dim+4} y2={oy}/>
+<line x1={box.maxX+dim-4} y1={oy+bh} x2={box.maxX+dim+4} y2={oy+bh}/>
+<text x={box.maxX+dim+14} y={oy+bh/2} fontSize={12} fill="#334155" dominantBaseline="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}} transform={`rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})`}>{(bh/scale).toFixed(2)} m</text>
+</g>
+);
+};
 
 return(
 <div style={{padding:20,maxWidth:"100%",margin:"0 auto",boxSizing:"border-box"}}>
-<div style={{marginBottom:18}}>
-<div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan <span style={{padding:"3px 8px",background:T.surfaceHigh,border:`1px solid ${T.border}`,color:T.textSecondary,fontSize:10,borderRadius:4,verticalAlign:"middle"}}>Plan</span></div>
-<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>En etasje om gangen. Mål utenfor boksen. Under {AREA_DIM_HIDE_M2} m² skjules måltegn for mindre rot.</div>
+<div style={{marginBottom:16}}>
+<div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan</div>
+<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>Én plantegning per etasje. Klikk et rom for innvendige mål. Felles er nedtonet.</div>
 </div>
 
-<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:10,marginBottom:14}}>
-<span style={{fontSize:12,fontWeight:700,color:T.textSecondary,fontFamily:T.font}}>Etasje</span>
-{[1,2].map(f=>(
-<button key={f} type="button" onClick={()=>setActiveFloor(f)} style={{padding:"8px 18px",borderRadius:T.radiusSm,border:`1px solid ${activeFloor===f?T.primary:T.border}`,background:activeFloor===f?T.primaryLight:T.surface,color:activeFloor===f?T.primaryDark:T.text,fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:T.font}}>
-{f===1?ETASJER[0]:ETASJER[1]}
-</button>
-))}
-</div>
-
-<div style={{display:"flex",flexWrap:"wrap",gap:16,marginBottom:14,alignItems:"center",padding:"12px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radiusSm}}>
+<div style={{display:"flex",flexWrap:"wrap",gap:16,marginBottom:16,alignItems:"center",padding:"12px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radiusSm}}>
 <span style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.06em",fontFamily:T.font}}>Tegnforklaring</span>
 {legendItems.map(it=>(
 <div key={it.label} style={{display:"flex",alignItems:"center",gap:8}}>
-<div style={{width:14,height:14,border:`2px solid ${it.stroke}`,background:it.hatch?"repeating-linear-gradient(135deg,#e2e8f0 0,#e2e8f0 2px,transparent 2px,transparent 4px)":it.fill,borderRadius:2,boxSizing:"border-box"}}/>
+<div style={{width:14,height:14,border:`1px solid ${it.stroke}`,background:it.hatch?"repeating-linear-gradient(135deg,#e2e8f0 0,#e2e8f0 2px,transparent 2px,transparent 4px)":it.fill,borderRadius:2,boxSizing:"border-box"}}/>
 <span style={{fontSize:13,color:T.textSecondary,fontFamily:T.font}}>{it.label}</span>
 </div>
 ))}
 </div>
 
-<div style={{width:"100%",minHeight:420,maxHeight:isMobile?520:650,background:"#f8fafc",border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",position:"relative",boxShadow:T.shadow}}>
-<div style={{padding:20,display:"flex",justifyContent:"center",alignItems:"flex-start",minWidth:svgW,transform:isMobile?"scale(0.88)":"none",transformOrigin:"top center"}}>
-<svg width={svgW} height={svgH} style={{display:"block"}}>
+{floorsToShow.map((floorName,fi)=>{
+const rooms=collectFloorRooms(floorName,safeRI,safeRB,safeRE,safeBya);
+const pid=`${uid}-f${fi}`;
+return(
+<section key={floorName} style={{marginBottom:28}}>
+<h2 style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:10,fontFamily:T.font}}>{floorName}</h2>
+<div style={{width:"100%",maxHeight:isMobile?480:560,background:"#f8fafc",border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",boxShadow:T.shadow}}>
+<div style={{padding:16,display:"flex",justifyContent:"center",minWidth:svgW,transform:isMobile?"scale(0.9)":"none",transformOrigin:"top center"}}>
+<svg width={svgW} height={svgH} style={{display:"block"}} onClick={()=>setSelectedRoomId(null)}>
 <defs>
-<pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e2e8f0" strokeWidth="0.5"/></pattern>
-<pattern id="grid-large" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#grid)"/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#cbd5e1" strokeWidth="1"/></pattern>
-<pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" strokeWidth="1.5" /></pattern>
+<pattern id={`${pid}-grid`} width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8edf0" strokeWidth="0.5"/></pattern>
+<pattern id={`${pid}-gl`} width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill={`url(#${pid}-grid)`}/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8dee6" strokeWidth="1"/></pattern>
+<pattern id={`${pid}-hatch`} width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" strokeWidth="1.2"/></pattern>
 </defs>
-<rect width="100%" height="100%" fill="url(#grid-large)" />
-{tomteAreal>0&&(
+<rect width="100%" height="100%" fill={`url(#${pid}-gl)`} />
+{floorName===ETASJER[0]&&tomteAreal>0&&(
 <g transform="translate(40, 40)">
 <rect width={tW} height={tH} fill="none" stroke="#94a3b8" strokeWidth={2} strokeDasharray="8,8" />
-<text x={10} y={22} fontSize={13} fill="#64748b" fontWeight={600} style={{fontFamily:SITEMAP_MONO}}>Tomte ({tomteAreal} m²)</text>
+<text x={8} y={20} fontSize={12} fill="#64748b" fontWeight={600} style={{fontFamily:SITEMAP_MONO}}>Tomte {tomteAreal} m²</text>
 </g>
 )}
-{renderRects(filteredBya,"#334155",true)}
-{renderRects(filteredRE,"#7e22ce",false)}
-{renderRects(filteredRB,"#15803d",false)}
-{renderRects(filteredRI,"#1e3a8a",false)}
+{rooms.map((rm)=>{
+const sel=selectedRoomId===rm.id;
+const fill=rm.isBYA?`url(#${pid}-hatch)`:(rm.isFelles?"#e8edf3":"#fafbfc");
+const stroke=rm.isFelles?"#94a3b8":"#1e293b";
+const sw=rm.isFelles?1:1.15;
+const op=rm.isFelles?0.72:1;
+return(
+<g key={rm.id} opacity={op} style={{cursor:"move"}}
+onMouseDown={(e)=>{e.stopPropagation();setSelectedRoomId(rm.id);const startX=e.clientX,startY=e.clientY,origX=rm.x,origY=rm.y;
+const onMove=(mv)=>{updatePos(rm.id,Math.round((origX+(mv.clientX-startX))/gridSnap)*gridSnap,Math.round((origY+(mv.clientY-startY))/gridSnap)*gridSnap);};
+const onUp=()=>{window.removeEventListener("mousemove",onMove);window.removeEventListener("mouseup",onUp);};
+window.addEventListener("mousemove",onMove);window.addEventListener("mouseup",onUp);}}
+onClick={(e)=>{e.stopPropagation();setSelectedRoomId(rm.id);}}>
+<rect x={rm.x} y={rm.y} width={rm.w} height={rm.h} fill={fill} stroke={stroke} strokeWidth={sw}/>
+<text x={rm.x+rm.w/2} y={rm.y+rm.h/2-12} textAnchor="middle" fontSize={11} fontWeight={700} fill="#0f172a" style={{fontFamily:T.font}} pointerEvents="none">{rm.type}</text>
+<text x={rm.x+rm.w/2} y={rm.y+rm.h/2+2} textAnchor="middle" fontSize={10} fontWeight={600} fill={rm.isFelles?"#64748b":"#475569"} style={{fontFamily:T.font}} pointerEvents="none">{rm.isFelles?"Felles":rm.unitLabel}</text>
+<text x={rm.x+rm.w/2} y={rm.y+rm.h/2+16} textAnchor="middle" fontSize={10} fill="#334155" style={{fontFamily:SITEMAP_MONO}} pointerEvents="none">{rm.unitLabel}: {rm.area.toFixed(1)} m²</text>
+{sel&&(
+<text x={rm.x+rm.w/2} y={rm.y+rm.h/2+30} textAnchor="middle" fontSize={9} fill="#64748b" style={{fontFamily:SITEMAP_MONO}} pointerEvents="none">L {rm.l.toFixed(2)} m · B {rm.b.toFixed(2)} m</text>
+)}
+</g>
+);
+})}
+{renderOuterDims(rooms)}
 </svg>
 </div>
 </div>
+</section>
+);
+})}
 </div>
 );
 });
@@ -867,6 +914,52 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
         doc.setFont("helvetica","bold");doc.setFontSize(14);gray(30);doc.text(k.v,x+kpiW/2,y+19,{align:"center"});
       });y+=32;
 
+      const tomtePdf=pf(tomteAreal);
+      const tWpdf=tomtePdf>0?Math.round(Math.sqrt(tomtePdf*1.5))*PL_SCALE:0;
+      const tHpdf=tomtePdf>0?Math.round(tomtePdf/(tWpdf/PL_SCALE))*PL_SCALE:0;
+      const flPdf=floorsWithRoomData(rI,rB,rE,byaRows);
+      for(let fi=0;fi<flPdf.length;fi++){
+        const floorName=flPdf[fi];
+        const rooms=collectFloorRooms(floorName,rI,rB,rE,byaRows);
+        if(rooms.length===0)continue;
+        const svg=buildFloorSvgXml("pdf"+fi,floorName,rooms,tomtePdf,tWpdf,tHpdf);
+        const png=await svgXmlToPngDataUrl(svg);
+        cp(110);
+        doc.setFont("helvetica","bold");doc.setFontSize(11);gray(30);doc.text("Plantegning — "+floorName,mg,y+4);y+=8;
+        const imgW=cw;const imgH=imgW*(800/1200);
+        if(y+imgH>270){doc.addPage();y=16;}
+        doc.addImage(png,"PNG",mg,y,imgW,imgH);
+        y+=imgH+8;
+      }
+
+      const aggPdf=aggregateBraRowsByUnit(rI,rB,rE,klRows);
+      if(aggPdf.rows.length>0){
+        cp(28);
+        section("Fordeling per enhet (BRA)",[59,130,246]);
+        const uOrd=["Enhet A","Enhet B","Enhet C","Felles"];
+        uOrd.forEach(un=>{
+          const g=aggPdf.groups[un];
+          if(!g||!g.rows.length||g.total<1e-6)return;
+          cp(14+g.rows.length*6);
+          const title=un==="Felles"?"Fellesareal":un;
+          doc.setFont("helvetica","bold");doc.setFontSize(10);gray(35);doc.text(title,mg+2,y+5);doc.text(g.total.toFixed(2)+" m² BRA",mg+cw-4,y+5,{align:"right"});y+=10;
+          doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
+          g.rows.forEach(r=>{
+            const br=roomBrutto(r.l,r.b,r.v);cp(6);
+            doc.text(r.type+"  ("+r.src+")",mg+2,y+3.5);
+            doc.text((r.etasje||ETASJER[0]).substring(0,10),mg+58,y+3.5);
+            doc.text(pf(r.l).toFixed(2)+"×"+pf(r.b).toFixed(2),mg+92,y+3.5);
+            doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",mg+118,y+3.5);
+            doc.text(r.n.toFixed(2),mg+138,y+3.5);
+            gray(130);doc.text(br>0?br.toFixed(2):"–",mg+cw-4,y+3.5,{align:"right"});gray(50);
+            ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;
+          });
+          doc.setFont("helvetica","italic");doc.setFontSize(7);gray(120);
+          Object.entries(g.floors).forEach(([fl,sum])=>{cp(5);doc.text("  "+fl+": "+sum.toFixed(2)+" m²",mg+4,y+3);y+=5;});
+          doc.setFont("helvetica","normal");y+=4;
+        });
+      }
+
       if(totBRA>0){
         section("BRA – Bruksareal",[59,130,246]);
         const subs=[{l:"BRA-i (internt)",v:totBRAi.toFixed(2),c:[59,130,246]},{l:"BRA-b (balkong)",v:totBRAb.toFixed(2),c:[16,185,129]},{l:"BRA-e (eksternt)",v:totBRAe.toFixed(2),c:[124,58,237]},{l:"Kjeller/Loft",v:totKL.toFixed(2),c:[99,102,241]}];
@@ -878,8 +971,8 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           if(rows.length===0||rows.every(r=>roomNetto(r.l,r.b)===0&&pf(r.l)===0))return;
           cp(14);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(color[0],color[1],color[2]);doc.text(title,mg,y+3);y+=6;
           doc.setFillColor(248,250,252);doc.rect(mg,y,cw,5,"F");doc.setFont("helvetica","bold");doc.setFontSize(6.5);gray(160);
-          const cols=hasFloor?[mg+2,mg+28,mg+58,mg+78,mg+94,mg+112,mg+132,mg+155]:[mg+2,mg+40,mg+72,mg+94,mg+120,mg+150];
-          const hdrs=hasFloor?["TYPE","ETASJE","L x B","VEGG","H","NETTO","BRUTTO",""]:["TYPE","L x B","VEGG","H","NETTO","BRUTTO"];
+          const cols=hasFloor?[mg+2,mg+24,mg+40,mg+56,mg+76,mg+90,mg+104,mg+120,mg+138]:[mg+2,mg+40,mg+72,mg+94,mg+120,mg+150];
+          const hdrs=hasFloor?["TYPE","ETASJE","ENHET","L×B","V","H","N","BTA",""]:["TYPE","L x B","VEGG","H","NETTO","BRUTTO"];
           hdrs.forEach((h,i)=>doc.text(h,cols[i],y+3.5));y+=6;
           if(hasFloor){
             const floors={};ETASJER.forEach(e=>{const g=rows.filter(r=>(r.etasje||ETASJER[0])===e);if(g.length>0)floors[e]=g;});
@@ -891,13 +984,14 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
                 const hV=pf(r.h);const warn=VARIG_OPPHOLD.includes(r.type)&&hV>0&&hV<2.4;
                 doc.text(r.type,cols[0],y+3.5);
                 doc.text((r.etasje||ETASJER[0]).substring(0,6),cols[1],y+3.5);
-                doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),cols[2],y+3.5);
-                doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",cols[3],y+3.5);
+                doc.text(unitShortLabel(normalizeUnit(r.unit)),cols[2],y+3.5);
+                doc.text(pf(r.l).toFixed(2)+"×"+pf(r.b).toFixed(2),cols[3],y+3.5);
+                doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",cols[4],y+3.5);
                 if(warn){doc.setTextColor(245,158,11);doc.setFont("helvetica","bold");}
-                doc.text(hV>0?hV.toFixed(2):"–",cols[4],y+3.5);
+                doc.text(hV>0?hV.toFixed(2):"–",cols[5],y+3.5);
                 if(warn){gray(50);doc.setFont("helvetica","normal");}
-                doc.text(n>0?n.toFixed(2):"–",cols[5],y+3.5);
-                gray(130);doc.text(br>0?br.toFixed(2):"–",cols[6],y+3.5);gray(50);
+                doc.text(n>0?n.toFixed(2):"–",cols[6],y+3.5);
+                gray(130);doc.text(br>0?br.toFixed(2):"–",cols[7],y+3.5);gray(50);
                 ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});y+=2;
             });
           }else{
@@ -1145,8 +1239,8 @@ export default function App(){
   const deleteRI=useCallback(id=>setRI(p=>p.filter(r=>r.id!==id)),[]);const deleteRB=useCallback(id=>setRB(p=>p.filter(r=>r.id!==id)),[]);
   const deleteRE=useCallback(id=>setRE(p=>p.filter(r=>r.id!==id)),[]);const deleteBYA=useCallback(id=>setBya(p=>p.filter(r=>r.id!==id)),[]);
   const addRI=useCallback(()=>setRI(p=>[...p,{id:stableId(),type:ROM_I[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[]);
-  const addRB=useCallback(()=>setRB(p=>[...p,{id:stableId(),type:ROM_B[0],l:"",b:"",v:"",h:"",unit:ENHETER[0],x:50,y:50}]),[]);
-  const addRE=useCallback(()=>setRE(p=>[...p,{id:stableId(),type:ROM_E[0],l:"",b:"",v:"",h:"",unit:ENHETER[0],x:50,y:50}]),[]);
+  const addRB=useCallback(()=>setRB(p=>[...p,{id:stableId(),type:ROM_B[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[]);
+  const addRE=useCallback(()=>setRE(p=>[...p,{id:stableId(),type:ROM_E[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[]);
   const commitKL=useCallback((id,type,l,b,v,h,etasje,unit)=>setKL(p=>p.map(r=>r.id===id?{...r,type,l,b,v,h:h||r.h||"",etasje:etasje||r.etasje||"Kjeller",unit:unit||r.unit||ENHETER[0]}:r)),[]);
   const deleteKL=useCallback(id=>setKL(p=>p.filter(r=>r.id!==id)),[]);
   const addKL=useCallback(()=>setKL(p=>[...p,{id:stableId(),type:ROM_KL[0],l:"",b:"",v:"",h:"",etasje:"Kjeller",unit:ENHETER[0],x:50,y:50}]),[]);
