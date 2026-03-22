@@ -653,28 +653,26 @@ class ErrorBoundary extends Component {
   }
 }
 
-const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE }) {
+const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, bya }) {
   const [positions, setPositions] = useState({});
   const [dragging, setDragging] = useState(null);
   const containerRef = useRef(null);
 
-  const safeRI = rI || [], safeRB = rB || [], safeRE = rE || [];
+  const safeRI = rI || [], safeRB = rB || [], safeRE = rE || [], safeBya = bya || [];
   
   const allRooms = useMemo(() => {
-    const f1 = collectFloorRooms(ETASJER[0], safeRI, safeRB, safeRE, []);
-    const f2 = collectFloorRooms(ETASJER[1], safeRI, safeRB, safeRE, []);
+    // Inkluderer nå safeBya slik at alle rom vises
+    const f1 = collectFloorRooms(ETASJER[0], safeRI, safeRB, safeRE, safeBya);
+    const f2 = collectFloorRooms(ETASJER[1], safeRI, safeRB, safeRE, safeBya);
     return [...f1, ...f2];
-  }, [safeRI, safeRB, safeRE]);
+  }, [safeRI, safeRB, safeRE, safeBya]);
 
   useEffect(() => {
     const newPos = { ...positions };
     let changed = false;
     allRooms.forEach((r, i) => {
       if (!newPos[r.id]) {
-        newPos[r.id] = { 
-          x: 100 + (i % 3) * 300, 
-          y: r.etasje === ETASJER[1] ? 150 : 150 
-        };
+        newPos[r.id] = { x: 100 + (i % 3) * 320, y: 150 };
         changed = true;
       }
     });
@@ -684,11 +682,7 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE }) {
   const handleMouseDown = (e, id) => {
     if (e.button !== 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    setDragging({
-      id,
-      offsetX: e.clientX - rect.left,
-      offsetY: e.clientY - rect.top
-    });
+    setDragging({ id, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top });
     e.preventDefault();
   };
 
@@ -696,22 +690,11 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE }) {
     const handleMouseMove = (e) => {
       if (!dragging || !containerRef.current) return;
       const containerRect = containerRef.current.getBoundingClientRect();
-      
-      let newX = e.clientX - containerRect.left - dragging.offsetX;
-      let newY = e.clientY - containerRect.top - dragging.offsetY;
-
-      // Snapping til 5px (svarende til 50mm)
-      newX = Math.round(newX / 5) * 5;
-      newY = Math.round(newY / 5) * 5;
-
-      setPositions(prev => ({
-        ...prev,
-        [dragging.id]: { x: newX, y: newY }
-      }));
+      let newX = Math.round((e.clientX - containerRect.left - dragging.offsetX) / 5) * 5;
+      let newY = Math.round((e.clientY - containerRect.top - dragging.offsetY) / 5) * 5;
+      setPositions(prev => ({ ...prev, [dragging.id]: { x: newX, y: newY } }));
     };
-
     const handleMouseUp = () => setDragging(null);
-
     if (dragging) {
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("mouseup", handleMouseUp);
@@ -722,124 +705,32 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE }) {
     };
   }, [dragging]);
 
-  const formatMm = (value) => {
-    const mm = Math.round((Number(value) || 0) * 1000);
-    return mm.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " mm";
-  };
+  const formatMm = (v) => Math.round((Number(v) || 0) * 1000).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " mm";
 
   const renderFloorContainer = (floorName, title) => {
     const rooms = allRooms.filter(r => r.etasje === floorName);
-    
     return (
-      <div key={floorName} style={{ 
-        position: "relative",
-        backgroundColor: "#fff", 
-        minHeight: "1200px", 
-        width: "100%",
-        pageBreakAfter: "always",
-        overflow: "hidden",
-        borderBottom: "2px solid #000"
-      }}>
-        {/* Ghost Grid - kun synlig på skærm */}
-        <div className="no-print" style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: "radial-gradient(#d1d5db 1px, transparent 1px)",
-          backgroundSize: "10px 10px", 
-          pointerEvents: "none"
-        }} />
-
-        <h1 style={{ 
-          position: "relative",
-          fontFamily: "'Inter', sans-serif", 
-          fontSize: "24px", 
-          fontWeight: "900", 
-          padding: "50px 0",
-          margin: 0,
-          color: "#000",
-          textTransform: "uppercase",
-          letterSpacing: "3px",
-          textAlign: "center",
-          zIndex: 10
-        }}>
-          {title}
-        </h1>
-
+      <div key={floorName} style={{ position: "relative", backgroundColor: "#fff", minHeight: "1200px", width: "100%", pageBreakAfter: "always", overflow: "hidden", borderBottom: "2px solid #000" }}>
+        <div className="no-print" style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(#d1d5db 1px, transparent 1px)", backgroundSize: "10px 10px", pointerEvents: "none" }} />
+        <h1 style={{ position: "relative", fontFamily: "'Inter', sans-serif", fontSize: "24px", fontWeight: "900", padding: "50px 0", margin: 0, color: "#000", textTransform: "uppercase", letterSpacing: "3px", textAlign: "center", zIndex: 10 }}>{title}</h1>
         <div ref={containerRef} style={{ position: "relative", width: "100%", height: "1000px" }}>
-          {rooms.map((room) => {
-            const pos = positions[room.id] || { x: 0, y: 0 };
-            const l = Number(room.l) || 0;
-            const b = Number(room.b) || 0;
-            const area = l * b;
-            const wPx = l * 100;
-            const hPx = b * 100;
-
+          {rooms.map((r) => {
+            const pos = positions[r.id] || { x: 0, y: 0 };
+            const w = (Number(r.l) || 0) * 100;
+            const h = (Number(r.b) || 0) * 100;
             return (
-              <div 
-                key={room.id} 
-                onMouseDown={(e) => handleMouseDown(e, room.id)}
-                style={{ 
-                  position: "absolute", 
-                  left: pos.x, 
-                  top: pos.y,
-                  cursor: dragging?.id === room.id ? "grabbing" : "grab",
-                  userSelect: "none",
-                  zIndex: dragging?.id === room.id ? 100 : 1
-                }}
-              >
-                {/* Topp-mål */}
-                <div style={{ 
-                  position: "absolute", top: "-30px", left: 0, width: `${wPx}px`, 
-                  textAlign: "center", fontSize: "13px", fontWeight: "700", color: "#000",
-                  fontFamily: "monospace"
-                }}>
-                  {formatMm(l)}
-                </div>
-
-                {/* Side-mål */}
-                <div style={{ 
-                  position: "absolute", right: "-85px", top: 0, height: `${hPx}px`, 
-                  display: "flex", alignItems: "center", width: "80px",
-                  fontSize: "13px", fontWeight: "700", color: "#000",
-                  fontFamily: "monospace"
-                }}>
-                  <div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>
-                    {formatMm(b)}
-                  </div>
-                </div>
-
-                {/* Bauhaus Boks */}
-                <div style={{ 
-                  width: `${wPx}px`, height: `${hPx}px`, 
-                  border: "10px solid #000", 
-                  display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
-                  boxSizing: "border-box", backgroundColor: "#fff"
-                }}>
-                  <div style={{ 
-                    fontSize: "20px", fontWeight: "900", textTransform: "uppercase", 
-                    fontFamily: "'Inter', sans-serif", textAlign: "center"
-                  }}>
-                    {room.type.replace(" – flyttbar", "").replace("- flyttbar", "")}
-                  </div>
-                  <div style={{ 
-                    fontSize: "16px", fontWeight: "700", 
-                    fontFamily: "'Inter', sans-serif"
-                  }}>
-                    {area.toFixed(1).replace(".", ",")} m²
-                  </div>
+              <div key={r.id} onMouseDown={(e) => handleMouseDown(e, r.id)} style={{ position: "absolute", left: pos.x, top: pos.y, cursor: dragging?.id === r.id ? "grabbing" : "grab", userSelect: "none", zIndex: dragging?.id === r.id ? 100 : 1 }}>
+                <div style={{ position: "absolute", top: "-30px", left: 0, width: w, textAlign: "center", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>{formatMm(r.l)}</div>
+                <div style={{ position: "absolute", right: "-85px", top: 0, height: h, display: "flex", alignItems: "center", width: "80px", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}><div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>{formatMm(r.b)}</div></div>
+                <div style={{ width: w, height: h, border: "10px solid #000", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", boxSizing: "border-box", backgroundColor: "#fff" }}>
+                  <div style={{ fontSize: "18px", fontWeight: "900", textTransform: "uppercase", fontFamily: "'Inter', sans-serif", textAlign: "center" }}>{r.type.replace(/ – flyttbar|- flyttbar/gi, "")}</div>
+                  <div style={{ fontSize: "14px", fontWeight: "700", fontFamily: "'Inter', sans-serif" }}>{(Number(r.l)*Number(r.b)).toFixed(1).replace(".", ",")} m²</div>
                 </div>
               </div>
             );
           })}
         </div>
-
-        <style>{`
-          @media print {
-            .no-print { display: none !important; }
-            body { background: white !important; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-          }
-        `}</style>
+        <style>{`@media print { .no-print { display: none !important; } body { background: white !important; } }`}</style>
       </div>
     );
   };
@@ -1013,7 +904,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
               doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
               fRows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(6);
                 const hV=pf(r.h);const warn=VARIG_OPPHOLD.includes(r.type)&&hV>0&&hV<2.4;
-                doc.text(r.type,cols[0],y+3.5);
+                doc.text(r.type.replace(/ – flyttbar|- flyttbar/gi, ""), cols[0], y+3.5);
                 doc.text((r.etasje||ETASJER[0]).substring(0,6),cols[1],y+3.5);
                 doc.text(pf(r.l).toFixed(2)+"×"+pf(r.b).toFixed(2),cols[2],y+3.5);
                 doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",cols[3],y+3.5);
@@ -1027,7 +918,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           }else{
             doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
             rows.forEach(r=>{const n=roomNetto(r.l,r.b);const br=roomBrutto(r.l,r.b,r.v);if(n>0||pf(r.l)>0){cp(6);
-              doc.text(r.type,cols[0],y+3.5);doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),cols[1],y+3.5);
+              doc.text(r.type.replace(/ – flyttbar|- flyttbar/gi, ""), cols[0], y+3.5);doc.text(pf(r.l).toFixed(2)+" x "+pf(r.b).toFixed(2),cols[1],y+3.5);
               doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",cols[2],y+3.5);
               doc.text(pf(r.h)>0?pf(r.h).toFixed(2):"–",cols[3],y+3.5);
               doc.text(n>0?n.toFixed(2):"–",cols[4],y+3.5);
@@ -1070,7 +961,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           ["TYPE","L (m)","B (m)","VEGG (m)","NETTO","BYA",""].forEach((h,i)=>doc.text(h,bCols[i],y+3.5));y+=6;
           doc.setFont("helvetica","normal");doc.setFontSize(7.5);gray(50);
           byaRows.forEach(r=>{const{bya:bv,netto:nv,f}=byaBYA(r.l,r.b,r.v,r.type);if(bv>0||pf(r.l)>0){cp(6);
-            doc.text(r.type,bCols[0],y+3.5);doc.text(pf(r.l)>0?pf(r.l).toFixed(2):"–",bCols[1],y+3.5);doc.text(pf(r.b)>0?pf(r.b).toFixed(2):"–",bCols[2],y+3.5);doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",bCols[3],y+3.5);doc.text(nv>0?nv.toFixed(2):"–",bCols[4],y+3.5);
+            doc.text(r.type.replace(/ – flyttbar|- flyttbar/gi, ""), cols[0], y+3.5);doc.text(pf(r.l)>0?pf(r.l).toFixed(2):"–",bCols[1],y+3.5);doc.text(pf(r.b)>0?pf(r.b).toFixed(2):"–",bCols[2],y+3.5);doc.text(pf(r.v)>0?pf(r.v).toFixed(2):"–",bCols[3],y+3.5);doc.text(nv>0?nv.toFixed(2):"–",bCols[4],y+3.5);
             doc.setFont("helvetica","bold");doc.setTextColor(245,158,11);doc.text(bv>0?bv.toFixed(2):"–",bCols[5],y+3.5);
             if(f<1&&bv>0){doc.setFontSize(6);gray(130);doc.text("50 %",bCols[6],y+3.5);doc.setFontSize(7.5);}
             doc.setFont("helvetica","normal");gray(50);ln(mg,y+5,mg+cw,y+5,[235,238,242],0.15);y+=6;}});y+=2;
@@ -1310,7 +1201,7 @@ export default function App(){
 
 const renderPage=()=>{switch(tab){
 case"dash":return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
-case"sitemap":return<ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya} updatePos={updatePos} tomte={tomte} isMobile={isMobile}/></ErrorBoundary>;
+case "sitemap": return <ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya} updatePos={updatePos} tomte={tomte} isMobile={isMobile} /></ErrorBoundary>;
     case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
     case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
     case"ugrad":return<ErrorBoundary><PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile} totBRAe={totBRAe} totKL={totKL} totBRAi={totBRAi} bodInput={bodInput} setBodInput={setBodInput}/></ErrorBoundary>;
@@ -1318,7 +1209,7 @@ case"sitemap":return<ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} bya={bya
     case"regler":return<PageRegler/>;
     case"rapport":return<PageRapport totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} klRows={kl} totTBA={totTBA} tbaRows={tba} totBYA={totBYAbygg} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} tomteAreal={tomte} klimaType={klimaType} isMobile={isMobile}/>;
     default:return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
-  }};
+  }}
 
   const[editingName,setEditingName]=useState(null);
   const[tempName,setTempName]=useState("");
