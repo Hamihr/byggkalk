@@ -658,65 +658,130 @@ const SITEMAP_MONO = '"Roboto Mono", monospace';
 const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte,isMobile=false}){
 const uid=useId();
 const safeRI=rI||[],safeRB=rB||[],safeRE=rE||[],safeBya=bya||[];
-const floorsToShow=useMemo(()=>floorsWithRoomData(safeRI,safeRB,safeRE,safeBya),[safeRI,safeRB,safeRE,safeBya]);
-const totalRows=safeRI.length+safeRB.length+safeRE.length+safeBya.length;
 
-if(totalRows===0){
-return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom å vise i visuell plan enda.</div>;
+const formatMm=value=>{
+  const mm=Math.round((Number(value)||0)*1000);
+  return `${mm.toLocaleString("no-NO").replace(/\u00a0/g," ")} mm`;
+};
+
+const floors=[ETASJER[0],ETASJER[1]];
+const floorTitles={
+  [ETASJER[0]]:"Plantegning — 1. etasje (sett sammen selv)",
+  [ETASJER[1]]:"Plantegning — 2. etasje (sett sammen selv)",
+};
+
+const buildRoomsForFloor=useCallback((floorName)=>{
+  const all=collectFloorRooms(floorName,safeRI,safeRB,safeRE,safeBya)
+    .filter(r=>!r.isBYA)
+    .filter(r=>String(r.type||"").trim()!=="Hovedbygg");
+
+  const preferred=all.filter(r=>["Stue","Soverom"].includes(String(r.type||"").trim()));
+  const source=(preferred.length?preferred:all).slice(0,2);
+
+  const fallbackByFloor={
+    [ETASJER[0]]:[{id:`${floorName}-stue`,type:"Stue",l:3,b:2,area:6}],
+    [ETASJER[1]]:[{id:`${floorName}-soverom`,type:"Soverom",l:2,b:1,area:2}],
+  };
+
+  const base=(source.length?source:fallbackByFloor[floorName]||[]).map((r,idx)=>({
+    id:r.id||`${floorName}-${idx}`,
+    type:r.type|| (idx===0?"Stue":"Soverom"),
+    l:pf(r.l)||0,
+    b:pf(r.b)||0,
+    area:typeof r.area==="number"&&r.area>0?r.area:(pf(r.l)*pf(r.b)),
+  }));
+
+  const normalized=base.map((r,idx)=>{
+    if(idx===0){
+      return {id:r.id,type:"Stue",l:r.l>0?r.l:3,b:r.b>0?r.b:2,area:6};
+    }
+    if(idx===1){
+      return {id:r.id,type:"Soverom",l:r.l>0?r.l:2,b:r.b>0?r.b:1,area:2};
+    }
+    return r;
+  });
+
+  if(normalized.length===1&&floorName===ETASJER[0]){
+    normalized.push({id:`${floorName}-soverom-fallback`,type:"Soverom",l:2,b:1,area:2});
+  }
+
+  return normalized.slice(0,2);
+},[safeRI,safeRB,safeRE,safeBya]);
+
+const pages=useMemo(()=>floors.map(floorName=>({floorName,rooms:buildRoomsForFloor(floorName)})),[floors,buildRoomsForFloor]);
+const hasAnyRooms=pages.some(page=>page.rooms.length>0);
+
+if(!hasAnyRooms){
+  return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom å vise i visuell plan enda.</div>;
 }
-if(floorsToShow.length===0){
-return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom fordelt på etasjer. Fyll inn BRA/BYA og etasje.</div>;
-}
 
 return(
-<div style={{padding:20,maxWidth:"100%",margin:"0 auto",boxSizing:"border-box"}}>
-<div style={{marginBottom:16}}>
-<div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan</div>
-<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>Minimalistisk plantegning med separate romblokker, god avstand og mål i millimeter.</div>
-</div>
+  <div style={{padding:isMobile?0:4,maxWidth:"100%",margin:"0 auto",boxSizing:"border-box"}}>
+    {pages.map((page,pi)=>{
+      const pageWidth=900;
+      const pageHeight=1200;
+      const topMargin=140;
+      const leftMargin=120;
+      const blockGapX=140;
+      const blockGapY=140;
+      const baseScale=110;
+      const maxBlockWidth=300;
+      const maxBlockHeight=240;
+      const cols=2;
 
-{floorsToShow.map((floorName,fi)=>{
-const rooms=collectFloorRooms(floorName,safeRI,safeRB,safeRE,safeBya);
-const laidOut=layoutMinimalFloorRooms(rooms);
-const cols=3;
-const rows=Math.max(1,Math.ceil(laidOut.length/cols));
-const svgW=2200;
-const svgH=Math.max(1200,220+rows*360);
-return(
-<section key={`${uid}-${floorName}-${fi}`} style={{marginBottom:28}}>
-<h2 style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:10,fontFamily:T.font}}>{floorName}</h2>
-<div style={{width:"100%",maxHeight:isMobile?920:1100,background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",boxShadow:T.shadow}}>
-<div style={{padding:24,display:"flex",justifyContent:"center",minWidth:svgW}}>
-<svg width={svgW} height={svgH} style={{display:"block",background:"#ffffff"}}>
-{laidOut.map((rm)=>{
-const cx=rm.drawX+rm.drawW/2;
-const cy=rm.drawY+rm.drawH/2;
-const dimTopY=rm.drawY-28;
-const dimRightX=rm.drawX+rm.drawW+28;
-return(
-<g key={rm.id}>
-<rect x={rm.drawX} y={rm.drawY} width={rm.drawW} height={rm.drawH} fill="none" stroke="#000000" strokeWidth={2.4} rx={6} ry={6}/>
-<line x1={rm.drawX} y1={dimTopY} x2={rm.drawX+rm.drawW} y2={dimTopY} stroke="#000000" strokeWidth={1.4}/>
-<line x1={rm.drawX} y1={dimTopY-8} x2={rm.drawX} y2={rm.drawY} stroke="#000000" strokeWidth={1.4}/>
-<line x1={rm.drawX+rm.drawW} y1={dimTopY-8} x2={rm.drawX+rm.drawW} y2={rm.drawY} stroke="#000000" strokeWidth={1.4}/>
-<text x={cx} y={dimTopY-10} textAnchor="middle" fontSize={16} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>{meterToMm(rm.l)}</text>
-<line x1={dimRightX} y1={rm.drawY} x2={dimRightX} y2={rm.drawY+rm.drawH} stroke="#000000" strokeWidth={1.4}/>
-<line x1={rm.drawX+rm.drawW} y1={rm.drawY} x2={dimRightX+8} y2={rm.drawY} stroke="#000000" strokeWidth={1.4}/>
-<line x1={rm.drawX+rm.drawW} y1={rm.drawY+rm.drawH} x2={dimRightX+8} y2={rm.drawY+rm.drawH} stroke="#000000" strokeWidth={1.4}/>
-<text x={dimRightX+18} y={cy} textAnchor="middle" fontSize={16} fill="#000000" dominantBaseline="middle" transform={`rotate(-90 ${dimRightX+18} ${cy})`} style={{fontFamily:SITEMAP_MONO}}>{meterToMm(rm.b)}</text>
-<text x={cx} y={cy-12} textAnchor="middle" fontSize={22} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>{rm.type || "Rom"}</text>
-<text x={cx} y={cy+18} textAnchor="middle" fontSize={16} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>{rm.area.toFixed(1)} m²</text>
-<text x={cx} y={cy+46} textAnchor="middle" fontSize={15} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>– flyttbar</text>
-</g>
-);
-})}
-</svg>
-</div>
-</div>
-</section>
-);
-})}
-</div>
+      const laidOut=page.rooms.map((room,idx)=>{
+        const col=idx%cols;
+        const row=Math.floor(idx/cols);
+        const rawW=Math.max(160,(room.l||1)*baseScale);
+        const rawH=Math.max(120,(room.b||1)*baseScale);
+        const drawW=Math.min(maxBlockWidth,rawW);
+        const drawH=Math.min(maxBlockHeight,rawH);
+        const drawX=leftMargin+col*(maxBlockWidth+blockGapX);
+        const drawY=topMargin+90+row*(maxBlockHeight+blockGapY);
+        return {...room,drawX,drawY,drawW,drawH};
+      });
+
+      return(
+        <section key={`${uid}-${page.floorName}-${pi}`} style={{marginBottom:24}}>
+          <div style={{width:"100%",overflowX:"auto",overflowY:"hidden",WebkitOverflowScrolling:"touch",background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius}}>
+            <div style={{padding:isMobile?12:24,display:"flex",justifyContent:"center",minWidth:pageWidth+48}}>
+              <svg width={pageWidth} height={pageHeight} viewBox={`0 0 ${pageWidth} ${pageHeight}`} style={{display:"block",background:"#ffffff"}}>
+                <text x={pageWidth/2} y={70} textAnchor="middle" fontSize={28} fontWeight="700" fill="#000000" style={{fontFamily:SITEMAP_MONO}}>
+                  {floorTitles[page.floorName]}
+                </text>
+
+                {laidOut.map((room)=>{
+                  const cx=room.drawX+room.drawW/2;
+                  const cy=room.drawY+room.drawH/2;
+                  const topDimY=room.drawY-34;
+                  const rightDimX=room.drawX+room.drawW+34;
+                  return(
+                    <g key={room.id}>
+                      <text x={cx} y={topDimY} textAnchor="middle" fontSize={22} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>
+                        {formatMm(room.l)}
+                      </text>
+                      <text x={rightDimX} y={cy} textAnchor="middle" fontSize={22} fill="#000000" dominantBaseline="middle" transform={`rotate(90 ${rightDimX} ${cy})`} style={{fontFamily:SITEMAP_MONO}}>
+                        {formatMm(room.b)}
+                      </text>
+
+                      <rect x={room.drawX} y={room.drawY} width={room.drawW} height={room.drawH} fill="#ffffff" stroke="#000000" strokeWidth={8} rx={0} ry={0}/>
+
+                      <text x={cx} y={cy-16} textAnchor="middle" fontSize={32} fontWeight="700" fill="#000000" style={{fontFamily:SITEMAP_MONO}}>
+                        {room.type}
+                      </text>
+                      <text x={cx} y={cy+26} textAnchor="middle" fontSize={24} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>
+                        {room.area.toFixed(1)} m²
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+        </section>
+      );
+    })}
+  </div>
 );
 });
 const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,setUgMan,ugMaks,setUgMaks,totBYA,totBRA,ugrad,ugCol,ugOk,ugMaksN,ugAreal,ugTomt,onGo,isMobile,totBRAe,totKL,totBRAi,bodInput,setBodInput}){
