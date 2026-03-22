@@ -575,7 +575,7 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
     <RoomTable rows={rE} onCommit={commitRE} onDelete={deleteRE} onAdd={addRE} types={ROM_E} col={T.purple} label="BRA-e" showHeight={true} showFloor={true} isMobile={isMobile}/>
     <div style={{padding:"10px 14px",background:T.indigoLight,border:"1px solid #c7d2fe",borderRadius:T.radiusSm,marginBottom:8,fontSize:12,color:"#4338ca",lineHeight:1.5}}>
       <b>Kjeller og Loft</b> — Måleverdig areal krever fri høyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"²"}</b>
-    </div>
+    </div>const SITEMAP_MONO
     <RoomTable rows={kl} onCommit={commitKL} onDelete={deleteKL} onAdd={addKL} types={ROM_KL} col={T.indigo} label="Kjeller/Loft" showHeight={true} isMobile={isMobile}/>
     <RoomTable rows={tba} onCommit={commitTBA} onDelete={deleteTBA} onAdd={addTBA} types={ROM_TBA} col={T.cyan} label="TBA (telles IKKE i BRA)" isMobile={isMobile}/>
     {totTBA>0&&<div style={{padding:"10px 14px",background:T.cyanLight,border:"1px solid #a5f3fc",borderRadius:T.radiusSm,fontSize:12,color:"#155e75",marginBottom:16}}>TBA {totTBA.toFixed(2)} m{"²"} — oppgis separat, inngår ikke i BRA.</div>}
@@ -654,94 +654,175 @@ class ErrorBoundary extends Component {
 }
 
 const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE }) {
+  const [positions, setPositions] = useState({});
+  const [dragging, setDragging] = useState(null);
+  const containerRef = useRef(null);
+
   const safeRI = rI || [], safeRB = rB || [], safeRE = rE || [];
+  
+  const allRooms = useMemo(() => {
+    const f1 = collectFloorRooms(ETASJER[0], safeRI, safeRB, safeRE, []);
+    const f2 = collectFloorRooms(ETASJER[1], safeRI, safeRB, safeRE, []);
+    return [...f1, ...f2];
+  }, [safeRI, safeRB, safeRE]);
+
+  useEffect(() => {
+    const newPos = { ...positions };
+    let changed = false;
+    allRooms.forEach((r, i) => {
+      if (!newPos[r.id]) {
+        newPos[r.id] = { 
+          x: 100 + (i % 3) * 300, 
+          y: r.etasje === ETASJER[1] ? 150 : 150 
+        };
+        changed = true;
+      }
+    });
+    if (changed) setPositions(newPos);
+  }, [allRooms]);
+
+  const handleMouseDown = (e, id) => {
+    if (e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setDragging({
+      id,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top
+    });
+    e.preventDefault();
+  };
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!dragging || !containerRef.current) return;
+      const containerRect = containerRef.current.getBoundingClientRect();
+      
+      let newX = e.clientX - containerRect.left - dragging.offsetX;
+      let newY = e.clientY - containerRect.top - dragging.offsetY;
+
+      // Snapping til 5px (svarende til 50mm)
+      newX = Math.round(newX / 5) * 5;
+      newY = Math.round(newY / 5) * 5;
+
+      setPositions(prev => ({
+        ...prev,
+        [dragging.id]: { x: newX, y: newY }
+      }));
+    };
+
+    const handleMouseUp = () => setDragging(null);
+
+    if (dragging) {
+      window.addEventListener("mousemove", handleMouseMove);
+      window.addEventListener("mouseup", handleMouseUp);
+    }
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [dragging]);
 
   const formatMm = (value) => {
     const mm = Math.round((Number(value) || 0) * 1000);
     return mm.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " mm";
   };
 
-  const renderFloor = (floorName, title) => {
-    // Henter kun rom. BYA (Hovedbygg) er utelatt ved å sende tom liste [].
-    const rooms = collectFloorRooms(floorName, safeRI, safeRB, safeRE, []);
-
+  const renderFloorContainer = (floorName, title) => {
+    const rooms = allRooms.filter(r => r.etasje === floorName);
+    
     return (
       <div key={floorName} style={{ 
+        position: "relative",
         backgroundColor: "#fff", 
-        padding: "120px 80px", 
-        minHeight: "100vh", 
-        display: "flex", 
-        flexDirection: "column", 
-        alignItems: "center",
-        pageBreakAfter: "always"
+        minHeight: "1200px", 
+        width: "100%",
+        pageBreakAfter: "always",
+        overflow: "hidden",
+        borderBottom: "2px solid #000"
       }}>
+        {/* Ghost Grid - kun synlig på skærm */}
+        <div className="no-print" style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: "radial-gradient(#d1d5db 1px, transparent 1px)",
+          backgroundSize: "10px 10px", 
+          pointerEvents: "none"
+        }} />
+
         <h1 style={{ 
+          position: "relative",
           fontFamily: "'Inter', sans-serif", 
-          fontSize: "30px", 
+          fontSize: "24px", 
           fontWeight: "900", 
-          marginBottom: "160px", 
+          padding: "50px 0",
+          margin: 0,
           color: "#000",
           textTransform: "uppercase",
-          letterSpacing: "4px"
+          letterSpacing: "3px",
+          textAlign: "center",
+          zIndex: 10
         }}>
           {title}
         </h1>
 
-        <div style={{ 
-          display: "flex", 
-          flexWrap: "wrap", 
-          gap: "220px", 
-          justifyContent: "center", 
-          width: "100%",
-          maxWidth: "1400px" 
-        }}>
+        <div ref={containerRef} style={{ position: "relative", width: "100%", height: "1000px" }}>
           {rooms.map((room) => {
+            const pos = positions[room.id] || { x: 0, y: 0 };
             const l = Number(room.l) || 0;
             const b = Number(room.b) || 0;
             const area = l * b;
-            
-            // Skalering: 1 meter = 100 piksler
             const wPx = l * 100;
             const hPx = b * 100;
 
             return (
-              <div key={room.id} style={{ position: "relative", marginBottom: "80px" }}>
-                {/* Topp-dimensjon: LENGDE */}
+              <div 
+                key={room.id} 
+                onMouseDown={(e) => handleMouseDown(e, room.id)}
+                style={{ 
+                  position: "absolute", 
+                  left: pos.x, 
+                  top: pos.y,
+                  cursor: dragging?.id === room.id ? "grabbing" : "grab",
+                  userSelect: "none",
+                  zIndex: dragging?.id === room.id ? 100 : 1
+                }}
+              >
+                {/* Topp-mål */}
                 <div style={{ 
-                  position: "absolute", top: "-50px", left: 0, width: `${wPx}px`, 
-                  textAlign: "center", fontSize: "16px", fontWeight: "700", color: "#000",
-                  fontFamily: "'Inter', sans-serif"
+                  position: "absolute", top: "-30px", left: 0, width: `${wPx}px`, 
+                  textAlign: "center", fontSize: "13px", fontWeight: "700", color: "#000",
+                  fontFamily: "monospace"
                 }}>
                   {formatMm(l)}
                 </div>
 
-                {/* Høyre-dimensjon: BREDDE */}
+                {/* Side-mål */}
                 <div style={{ 
-                  position: "absolute", right: "-130px", top: 0, height: `${hPx}px`, 
-                  display: "flex", alignItems: "center", width: "120px",
-                  fontSize: "16px", fontWeight: "700", color: "#000",
-                  fontFamily: "'Inter', sans-serif"
+                  position: "absolute", right: "-85px", top: 0, height: `${hPx}px`, 
+                  display: "flex", alignItems: "center", width: "80px",
+                  fontSize: "13px", fontWeight: "700", color: "#000",
+                  fontFamily: "monospace"
                 }}>
                   <div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>
                     {formatMm(b)}
                   </div>
                 </div>
 
-                {/* Bauhaus Blokk */}
+                {/* Bauhaus Boks */}
                 <div style={{ 
                   width: `${wPx}px`, height: `${hPx}px`, 
                   border: "10px solid #000", 
                   display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
-                  boxSizing: "border-box", backgroundColor: "transparent"
+                  boxSizing: "border-box", backgroundColor: "#fff"
                 }}>
                   <div style={{ 
-                    fontSize: "24px", fontWeight: "900", textTransform: "uppercase", 
-                    fontFamily: "'Inter', sans-serif", textAlign: "center", padding: "0 10px"
+                    fontSize: "20px", fontWeight: "900", textTransform: "uppercase", 
+                    fontFamily: "'Inter', sans-serif", textAlign: "center"
                   }}>
-                    {room.type.replace(" – flyttbar", "")}
+                    {room.type.replace(" – flyttbar", "").replace("- flyttbar", "")}
                   </div>
                   <div style={{ 
-                    fontSize: "20px", fontWeight: "600", marginTop: "6px",
+                    fontSize: "16px", fontWeight: "700", 
                     fontFamily: "'Inter', sans-serif"
                   }}>
                     {area.toFixed(1).replace(".", ",")} m²
@@ -751,14 +832,22 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE }) {
             );
           })}
         </div>
+
+        <style>{`
+          @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          }
+        `}</style>
       </div>
     );
   };
 
   return (
-    <div style={{ background: "#eee" }}>
-      {renderFloor(ETASJER[0], "Plantegning — 1. etasje (sett sammen selv)")}
-      {renderFloor(ETASJER[1], "Plantegning — 2. etasje (sett sammen selv)")}
+    <div style={{ background: "#f3f4f6" }}>
+      {renderFloorContainer(ETASJER[0], "Plantegning — 1. etasje (Visuell plan)")}
+      {renderFloorContainer(ETASJER[1], "Plantegning — 2. etasje (Visuell plan)")}
     </div>
   );
 });
