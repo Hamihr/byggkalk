@@ -87,26 +87,38 @@ rows.forEach(r=>{const u=r.normalizedUnit;if(!groups[u])groups[u]={rows:[],total
 return{rows,order,groups};
 }
 
-function buildFloorSvgXml(uid,floorTitle,rooms,tomteAreal,tW,tH){
-const W=2200,H=1500;
-const box=floorBBox(rooms,20);
-let outer="";
-if(box&&box.innerW>0&&box.innerH>0){
-const dim=18;
-const ox=box.minX,oy=box.minY,bw=box.maxX-box.minX,bh=box.maxY-box.minY;
-const yLine=oy-dim;
-outer=`<g stroke="#64748b" stroke-width="1.2" fill="none"><line x1="${ox}" y1="${yLine}" x2="${ox+bw}" y2="${yLine}"/><line x1="${ox}" y1="${oy-dim-4}" x2="${ox}" y2="${oy}"/><line x1="${ox+bw}" y1="${oy-dim-4}" x2="${ox+bw}" y2="${oy}"/><text x="${ox+bw/2}" y="${yLine-6}" text-anchor="middle" font-size="12" fill="#334155" font-family="Arial,sans-serif">${meterToMm(bw/PL_SCALE)}</text><line x1="${box.maxX+dim}" y1="${oy}" x2="${box.maxX+dim}" y2="${oy+bh}"/><line x1="${box.maxX+dim-4}" y1="${oy}" x2="${box.maxX+dim+4}" y2="${oy}"/><line x1="${box.maxX+dim-4}" y1="${oy+bh}" x2="${box.maxX+dim+4}" y2="${oy+bh}"/><text transform="rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})" x="${box.maxX+dim+14}" y="${oy+bh/2}" font-size="12" fill="#334155" font-family="Arial,sans-serif" dominant-baseline="middle">${meterToMm(bh/PL_SCALE)}</text></g>`;
+function layoutMinimalFloorRooms(rooms){
+const gapX=140;
+const gapY=120;
+const paddingX=120;
+const paddingY=110;
+const maxCols=3;
+return(rooms||[]).map((r,idx)=>{
+const col=idx%maxCols;
+const row=Math.floor(idx/maxCols);
+const w=Math.max(220,Math.round((Number(r.w)||0)+80));
+const h=Math.max(140,Math.round((Number(r.h)||0)+70));
+const x=paddingX+col*(w+gapX);
+const y=paddingY+row*(h+gapY);
+return {...r,drawX:x,drawY:y,drawW:w,drawH:h};
+});
 }
-const tomteG=tomteAreal>0&&tW>0&&tH>0?`<g transform="translate(40,40)"><rect width="${tW}" height="${tH}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8"/></g>`:"";
-const roomEls=rooms.map(r=>{
-const fill=r.isBYA?`url(#${uid}-hatch)`:"#ffffff";
-const stroke="#111827";
-const sw=2.2;
-const name=String(r.type||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
-const areaStr=(r.area||0).toFixed(1);
-return`<g id="r-${r.id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2-4}" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a" font-family="Arial,sans-serif">${name}</text><text x="${r.x+r.w/2}" y="${r.y+r.h/2+18}" text-anchor="middle" font-size="14" fill="#334155" font-family="Courier New, monospace">${areaStr} m²</text></g>`;
+
+function buildFloorSvgXml(uid,floorTitle,rooms,tomteAreal,tW,tH){
+const laidOut=layoutMinimalFloorRooms(rooms);
+const cols=3;
+const rows=Math.max(1,Math.ceil(laidOut.length/cols));
+const W=2200;
+const H=Math.max(1200,220+rows*360);
+const esc=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const roomEls=laidOut.map(r=>{
+const cx=r.drawX+r.drawW/2;
+const cy=r.drawY+r.drawH/2;
+const dimTopY=r.drawY-28;
+const dimRightX=r.drawX+r.drawW+28;
+return`<g id="r-${r.id}"><rect x="${r.drawX}" y="${r.drawY}" width="${r.drawW}" height="${r.drawH}" fill="none" stroke="#000000" stroke-width="2.4" rx="6" ry="6"/><line x1="${r.drawX}" y1="${dimTopY}" x2="${r.drawX+r.drawW}" y2="${dimTopY}" stroke="#000000" stroke-width="1.4"/><line x1="${r.drawX}" y1="${dimTopY-8}" x2="${r.drawX}" y2="${r.drawY}" stroke="#000000" stroke-width="1.4"/><line x1="${r.drawX+r.drawW}" y1="${dimTopY-8}" x2="${r.drawX+r.drawW}" y2="${r.drawY}" stroke="#000000" stroke-width="1.4"/><text x="${cx}" y="${dimTopY-10}" text-anchor="middle" font-size="16" fill="#000000" font-family="Roboto Mono, monospace">${meterToMm(r.l)}</text><line x1="${dimRightX}" y1="${r.drawY}" x2="${dimRightX}" y2="${r.drawY+r.drawH}" stroke="#000000" stroke-width="1.4"/><line x1="${r.drawX+r.drawW}" y1="${r.drawY}" x2="${dimRightX+8}" y2="${r.drawY}" stroke="#000000" stroke-width="1.4"/><line x1="${r.drawX+r.drawW}" y1="${r.drawY+r.drawH}" x2="${dimRightX+8}" y2="${r.drawY+r.drawH}" stroke="#000000" stroke-width="1.4"/><text x="${dimRightX+18}" y="${cy}" text-anchor="middle" font-size="16" fill="#000000" font-family="Roboto Mono, monospace" dominant-baseline="middle" transform="rotate(-90 ${dimRightX+18} ${cy})">${meterToMm(r.b)}</text><text x="${cx}" y="${cy-12}" text-anchor="middle" font-size="22" fill="#000000" font-family="Roboto Mono, monospace">${esc(r.type||"Rom")}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="16" fill="#000000" font-family="Roboto Mono, monospace">${(r.area||0).toFixed(1)} m²</text><text x="${cx}" y="${cy+46}" text-anchor="middle" font-size="15" fill="#000000" font-family="Roboto Mono, monospace">– flyttbar</text></g>`;
 }).join("");
-return`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><pattern id="${uid}-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8edf0" stroke-width="0.5"/></pattern><pattern id="${uid}-gl" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#${uid}-grid)"/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8dee6" stroke-width="1"/></pattern><pattern id="${uid}-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45 0 0)"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="1.2"/></pattern></defs><rect width="100%" height="100%" fill="url(#${uid}-gl)"/>${tomteG}${roomEls}${outer}<text x="24" y="28" font-size="13" font-weight="700" fill="#334155" font-family="Arial,sans-serif">${String(floorTitle).replace(/&/g,"&amp;")}</text></svg>`;
+return`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%" fill="#ffffff"/>${roomEls}<text x="40" y="46" font-size="20" fill="#000000" font-family="Roboto Mono, monospace">${esc(floorTitle)}</text></svg>`;
 }
 
 async function svgXmlToPngDataUrl(svgXml){
@@ -644,104 +656,60 @@ class ErrorBoundary extends Component {
 const SITEMAP_MONO = '"Roboto Mono", monospace';
 
 const PageSiteMap=memo(function PageSiteMap({rI,rB,rE,bya,updatePos,tomte,isMobile=false}){
-const scale=PL_SCALE;
 const uid=useId();
 const safeRI=rI||[],safeRB=rB||[],safeRE=rE||[],safeBya=bya||[];
-const tomteAreal=Number(pf(tomte))||0;
-const tW=tomteAreal>0?Math.round(Math.sqrt(tomteAreal*1.5))*scale:0;
-const tH=tomteAreal>0?Math.round(tomteAreal/(tW/scale))*scale:0;
 const floorsToShow=useMemo(()=>floorsWithRoomData(safeRI,safeRB,safeRE,safeBya),[safeRI,safeRB,safeRE,safeBya]);
 const totalRows=safeRI.length+safeRB.length+safeRE.length+safeBya.length;
-const svgW=2200,svgH=1500;
 
-if(totalRows===0&&tomteAreal===0){
-return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom eller tomtegrenser å vise i visuell plan enda.</div>;
+if(totalRows===0){
+return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom å vise i visuell plan enda.</div>;
 }
-if(floorsToShow.length===0&&tomteAreal===0){
+if(floorsToShow.length===0){
 return <div style={{padding:40,textAlign:"center",color:T.textSecondary,background:T.surface,borderRadius:T.radius,border:`1px solid ${T.border}`}}>Ingen rom fordelt på etasjer. Fyll inn BRA/BYA og etasje.</div>;
 }
-
-const legendItems=[
-{label:"BRA-i",stroke:"#334155",fill:"#fafbfc"},
-{label:"BRA-b",stroke:"#334155",fill:"#fafbfc"},
-{label:"BRA-e",stroke:"#334155",fill:"#fafbfc"},
-{label:"BYA",stroke:"#475569",hatch:true},
-];
-
-const renderOuterDims=(rooms)=>{
-if(!rooms.length)return null;
-const box=floorBBox(rooms,20);
-if(!box||box.innerW<=0||box.innerH<=0)return null;
-const dim=18;
-const ox=box.minX,oy=box.minY,bw=box.maxX-box.minX,bh=box.maxY-box.minY;
-const yLine=oy-dim;
-return(
-<g stroke="#64748b" strokeWidth={1.2} fill="none">
-<line x1={ox} y1={yLine} x2={ox+bw} y2={yLine}/>
-<line x1={ox} y1={oy-dim-4} x2={ox} y2={oy}/>
-<line x1={ox+bw} y1={oy-dim-4} x2={ox+bw} y2={oy}/>
-<text x={ox+bw/2} y={yLine-6} textAnchor="middle" fontSize={12} fill="#334155" style={{fontFamily:SITEMAP_MONO,fontWeight:600}}>{meterToMm(bw/scale)}</text>
-<line x1={box.maxX+dim} y1={oy} x2={box.maxX+dim} y2={oy+bh}/>
-<line x1={box.maxX+dim-4} y1={oy} x2={box.maxX+dim+4} y2={oy}/>
-<line x1={box.maxX+dim-4} y1={oy+bh} x2={box.maxX+dim+4} y2={oy+bh}/>
-<text x={box.maxX+dim+14} y={oy+bh/2} fontSize={12} fill="#334155" dominantBaseline="middle" style={{fontFamily:SITEMAP_MONO,fontWeight:600}} transform={`rotate(-90 ${box.maxX+dim+14} ${oy+bh/2})`}>{meterToMm(bh/scale)}</text>
-</g>
-);
-};
 
 return(
 <div style={{padding:20,maxWidth:"100%",margin:"0 auto",boxSizing:"border-box"}}>
 <div style={{marginBottom:16}}>
 <div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.5px",marginBottom:2,fontFamily:T.font}}>Visuell plan</div>
-<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>Én stor plantegning per etasje i ren plantegning-stil med mål i millimeter.</div>
-</div>
-
-<div style={{display:"flex",flexWrap:"wrap",gap:16,marginBottom:16,alignItems:"center",padding:"12px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radiusSm}}>
-<span style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.06em",fontFamily:T.font}}>Tegnforklaring</span>
-{legendItems.map(it=>(
-<div key={it.label} style={{display:"flex",alignItems:"center",gap:8}}>
-<div style={{width:14,height:14,border:`1px solid ${it.stroke}`,background:it.hatch?"repeating-linear-gradient(135deg,#e2e8f0 0,#e2e8f0 2px,transparent 2px,transparent 4px)":it.fill,borderRadius:2,boxSizing:"border-box"}}/>
-<span style={{fontSize:13,color:T.textSecondary,fontFamily:T.font}}>{it.label}</span>
-</div>
-))}
+<div style={{fontSize:13,color:T.textSecondary,lineHeight:1.5}}>Minimalistisk plantegning med separate romblokker, god avstand og mål i millimeter.</div>
 </div>
 
 {floorsToShow.map((floorName,fi)=>{
 const rooms=collectFloorRooms(floorName,safeRI,safeRB,safeRE,safeBya);
-const pid=`${uid}-f${fi}`;
+const laidOut=layoutMinimalFloorRooms(rooms);
+const cols=3;
+const rows=Math.max(1,Math.ceil(laidOut.length/cols));
+const svgW=2200;
+const svgH=Math.max(1200,220+rows*360);
 return(
-<section key={floorName} style={{marginBottom:28}}>
+<section key={`${uid}-${floorName}-${fi}`} style={{marginBottom:28}}>
 <h2 style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:10,fontFamily:T.font}}>{floorName}</h2>
-<div style={{width:"100%",maxHeight:isMobile?920:1100,background:"#f8fafc",border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",boxShadow:T.shadow}}>
+<div style={{width:"100%",maxHeight:isMobile?920:1100,background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius,overflowX:"auto",overflowY:"auto",WebkitOverflowScrolling:"touch",boxShadow:T.shadow}}>
 <div style={{padding:24,display:"flex",justifyContent:"center",minWidth:svgW}}>
-<svg width={svgW} height={svgH} style={{display:"block"}}>
-<defs>
-<pattern id={`${pid}-grid`} width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8edf0" strokeWidth="0.5"/></pattern>
-<pattern id={`${pid}-gl`} width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill={`url(#${pid}-grid)`}/><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8dee6" strokeWidth="1"/></pattern>
-<pattern id={`${pid}-hatch`} width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" strokeWidth="1.2"/></pattern>
-</defs>
-<rect width="100%" height="100%" fill={`url(#${pid}-gl)`} />
-{floorName===ETASJER[0]&&tomteAreal>0&&(
-<g transform="translate(40, 40)">
-<rect width={tW} height={tH} fill="none" stroke="#94a3b8" strokeWidth={2} strokeDasharray="8,8" />
-
-</g>
-)}
-{rooms.map((rm)=>{
-const stroke="#111827";
-const fill=rm.isBYA?`url(#${pid}-hatch)`:"#ffffff";
-const titleY=rm.y+Math.max(28,rm.h/2-6);
-const areaY=titleY+22;
-const canShow=rm.w>=90&&rm.h>=56;
+<svg width={svgW} height={svgH} style={{display:"block",background:"#ffffff"}}>
+{laidOut.map((rm)=>{
+const cx=rm.drawX+rm.drawW/2;
+const cy=rm.drawY+rm.drawH/2;
+const dimTopY=rm.drawY-28;
+const dimRightX=rm.drawX+rm.drawW+28;
 return(
 <g key={rm.id}>
-<rect x={rm.x} y={rm.y} width={rm.w} height={rm.h} fill={fill} stroke={stroke} strokeWidth={2.4}/>
-{canShow&&<text x={rm.x+rm.w/2} y={titleY} textAnchor="middle" fontSize={24} fontWeight={700} fill="#0f172a" style={{fontFamily:T.font}} pointerEvents="none">{rm.type}</text>}
-{canShow&&<text x={rm.x+rm.w/2} y={areaY} textAnchor="middle" fontSize={20} fill="#334155" style={{fontFamily:SITEMAP_MONO}} pointerEvents="none">{rm.area.toFixed(1)} m²</text>}
+<rect x={rm.drawX} y={rm.drawY} width={rm.drawW} height={rm.drawH} fill="none" stroke="#000000" strokeWidth={2.4} rx={6} ry={6}/>
+<line x1={rm.drawX} y1={dimTopY} x2={rm.drawX+rm.drawW} y2={dimTopY} stroke="#000000" strokeWidth={1.4}/>
+<line x1={rm.drawX} y1={dimTopY-8} x2={rm.drawX} y2={rm.drawY} stroke="#000000" strokeWidth={1.4}/>
+<line x1={rm.drawX+rm.drawW} y1={dimTopY-8} x2={rm.drawX+rm.drawW} y2={rm.drawY} stroke="#000000" strokeWidth={1.4}/>
+<text x={cx} y={dimTopY-10} textAnchor="middle" fontSize={16} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>{meterToMm(rm.l)}</text>
+<line x1={dimRightX} y1={rm.drawY} x2={dimRightX} y2={rm.drawY+rm.drawH} stroke="#000000" strokeWidth={1.4}/>
+<line x1={rm.drawX+rm.drawW} y1={rm.drawY} x2={dimRightX+8} y2={rm.drawY} stroke="#000000" strokeWidth={1.4}/>
+<line x1={rm.drawX+rm.drawW} y1={rm.drawY+rm.drawH} x2={dimRightX+8} y2={rm.drawY+rm.drawH} stroke="#000000" strokeWidth={1.4}/>
+<text x={dimRightX+18} y={cy} textAnchor="middle" fontSize={16} fill="#000000" dominantBaseline="middle" transform={`rotate(-90 ${dimRightX+18} ${cy})`} style={{fontFamily:SITEMAP_MONO}}>{meterToMm(rm.b)}</text>
+<text x={cx} y={cy-12} textAnchor="middle" fontSize={22} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>{rm.type || "Rom"}</text>
+<text x={cx} y={cy+18} textAnchor="middle" fontSize={16} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>{rm.area.toFixed(1)} m²</text>
+<text x={cx} y={cy+46} textAnchor="middle" fontSize={15} fill="#000000" style={{fontFamily:SITEMAP_MONO}}>– flyttbar</text>
 </g>
 );
 })}
-{renderOuterDims(rooms)}
 </svg>
 </div>
 </div>
