@@ -1395,7 +1395,14 @@ const emptyProject = () => ({
   klimaType: "enebolig",
   bodInput: ""
 });
-
+const loadProjects = () => {
+  try {
+    const data = localStorage.getItem(PROJECTS_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
+};
 export default function App(){
   const[tab,setTab]=useState("dash");const[mob,setMob]=useState(false);const isMobile=useIsMobile();
 
