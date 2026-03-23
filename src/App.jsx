@@ -17,6 +17,8 @@ const IKKE_VARIG = ["Bad","Gang","Vaskerom","WC"];
 const PARK_M2 = 18;
 const PARK_HC_M2 = 27;
 const PARK_SYKKEL_M2 = 2;
+const DEFAULT_OUTER_WALL = 0.25;
+const DEFAULT_INNER_WALL = 0.10;
 
 const REGLER = [
   {id:1,kat:"BRA-i",tittel:"Hva er BRA-i?",tekst:"BRA-i er arealet innenfor omsluttende vegger i boenheten, målt fra innside av yttervegg. Kun areal med takhøyde 1,9 m eller mer og bredde minst 0,6 m regnes med.",farge:"#3b82f6"},
@@ -51,9 +53,76 @@ const REGLER = [
 const pf=v=>{if(typeof v==="number")return v||0;if(!v||typeof v!=="string")return 0;return parseFloat(v.replace(",","."))||0;};
 const roomNetto=(l,b)=>pf(l)*pf(b);
 const roomBrutto=(l,b,v)=>(pf(l)+pf(v)*2)*(pf(b)+pf(v)*2);
-const byaBYA=(l,b,v,type)=>{const br=roomBrutto(l,b,v);const f=(type==="Overbygd terrasse"||type==="Takoverbygg")?0.5:1;return{bya:br*f,netto:pf(l)*pf(b),f};};
+const normWall=(v,d)=>{const n=pf(v);return n>0?n:d;};
+const isRoomMeasurable=row=>{if(!row)return false;const h=pf(row.h);const b=pf(row.b);return (h===0||h>=1.9)&&(b===0||b>=0.6)&&pf(row.l)>0&&pf(row.b)>0;};
+const roomBruttoNS=(l,b,outerWall)=>roomBrutto(l,b,normWall(outerWall,DEFAULT_OUTER_WALL));
+const byaBYA=(l,b,v,type)=>{const br=roomBruttoNS(l,b,v);const f=(type==="Overbygd terrasse"||type==="Takoverbygg")?0.5:1;return{bya:br*f,netto:pf(l)*pf(b),f};};
 
 const PL_SCALE=40;
+const SNAP_GRID_PX=10;
+const SNAP_GRID_M=SNAP_GRID_PX/PL_SCALE;
+const MEASURE_EPS=0.001;
+const overlap1D=(a1,a2,b1,b2)=>Math.min(a2,b2)-Math.max(a1,b1)>MEASURE_EPS;
+function edgeContacts(a,b,tol=SNAP_GRID_M){
+  const ax1=(Number(a.x)||0)/PL_SCALE, ay1=(Number(a.y)||0)/PL_SCALE, ax2=ax1+pf(a.l), ay2=ay1+pf(a.b);
+  const bx1=(Number(b.x)||0)/PL_SCALE, by1=(Number(b.y)||0)/PL_SCALE, bx2=bx1+pf(b.l), by2=by1+pf(b.b);
+  return {
+    left: Math.abs(ax1-bx2)<=tol && overlap1D(ay1,ay2,by1,by2),
+    right: Math.abs(ax2-bx1)<=tol && overlap1D(ay1,ay2,by1,by2),
+    top: Math.abs(ay1-by2)<=tol && overlap1D(ax1,ax2,bx1,bx2),
+    bottom: Math.abs(ay2-by1)<=tol && overlap1D(ax1,ax2,bx1,bx2),
+  };
+}
+function expandedRectForRoom(room, peers, innerWall, outerWall, includeOuter){
+  const inner=normWall(innerWall,DEFAULT_INNER_WALL);
+  const outer=normWall(outerWall,DEFAULT_OUTER_WALL);
+  const rect={x:(Number(room.x)||0)/PL_SCALE,y:(Number(room.y)||0)/PL_SCALE,w:pf(room.l),h:pf(room.b)};
+  let left=includeOuter?outer:0,right=includeOuter?outer:0,top=includeOuter?outer:0,bottom=includeOuter?outer:0;
+  (peers||[]).forEach(other=>{
+    if(!other||other.id===room.id) return;
+    const c=edgeContacts(room,other);
+    if(c.left) left=Math.max(left,inner/2);
+    if(c.right) right=Math.max(right,inner/2);
+    if(c.top) top=Math.max(top,inner/2);
+    if(c.bottom) bottom=Math.max(bottom,inner/2);
+  });
+  return {x:rect.x-left,y:rect.y-top,w:rect.w+left+right,h:rect.h+top+bottom};
+}
+function unionAreaOfRects(rects){
+  const rs=(rects||[]).filter(r=>r&&r.w>0&&r.h>0);
+  if(!rs.length) return 0;
+  const xs=[...new Set(rs.flatMap(r=>[r.x,r.x+r.w]).sort((a,b)=>a-b))].sort((a,b)=>a-b);
+  let area=0;
+  for(let i=0;i<xs.length-1;i++){
+    const x1=xs[i],x2=xs[i+1],width=x2-x1;
+    if(width<=0) continue;
+    const segs=[];
+    rs.forEach(r=>{if(r.x<x2-MEASURE_EPS&&r.x+r.w>x1+MEASURE_EPS) segs.push([r.y,r.y+r.h]);});
+    if(!segs.length) continue;
+    segs.sort((a,b)=>a[0]-b[0]);
+    let covered=0,[cs,ce]=segs[0];
+    for(let j=1;j<segs.length;j++){
+      const [s,e]=segs[j];
+      if(s<=ce+MEASURE_EPS) ce=Math.max(ce,e); else {covered+=Math.max(0,ce-cs); cs=s; ce=e;}
+    }
+    covered+=Math.max(0,ce-cs);
+    area+=width*covered;
+  }
+  return area;
+}
+function calcBraForRows(rows, innerWall){
+  const measurable=(rows||[]).filter(isRoomMeasurable);
+  if(!measurable.length) return 0;
+  const rects=measurable.map(r=>expandedRectForRoom(r, measurable.filter(o=>o.id!==r.id), innerWall, 0, false));
+  return unionAreaOfRects(rects);
+}
+function calcByaFromRooms(rows, innerWall, outerWall){
+  const enclosed=(rows||[]).filter(r=>pf(r.l)>0&&pf(r.b)>0);
+  if(!enclosed.length) return 0;
+  const rects=enclosed.map(r=>expandedRectForRoom(r, enclosed.filter(o=>o.id!==r.id), innerWall, outerWall, true));
+  return unionAreaOfRects(rects);
+}
+
 const meterToMm=value=>`${Math.round(pf(value)*1000)} mm`;
 const normalizeUnit=u=>{if(u==null||u==="")return ENHETER[0];const s=String(u).trim();if(s.toLowerCase()==="felles")return"Felles";if(ENHETER.includes(s))return s;return ENHETER[0];};
 const unitShortLabel=u=>{const n=normalizeUnit(u);if(n==="Felles")return"Felles";if(n==="Enhet A")return"A";if(n==="Enhet B")return"B";if(n==="Enhet C")return"C";return n.replace(/^Enhet\s+/i,"");};
@@ -197,16 +266,16 @@ const iStyle={padding:"8px 12px",border:`1px solid ${T.border}`,borderRadius:T.r
 
 function useIsMobile(bp=768){const[m,s]=useState(typeof window!=="undefined"?window.innerWidth<bp:false);useEffect(()=>{const h=()=>s(window.innerWidth<bp);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[bp]);return m;}
 
-const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
-  const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);
-  const commit=()=>onCommit(id,tp,lt,bt,vt,ht,et);
+const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,unit,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
+  const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);const[un]=useState(unit||ENHETER[0]);
+  const commit=()=>onCommit(id,tp,lt,bt,vt,ht,et,un);
   const netto=roomNetto(lt,bt);const brutto=roomBrutto(lt,bt,vt);
   const hVal=pf(ht);const needsH24=showHeight&&VARIG_OPPHOLD.includes(tp);const needsH22=showHeight&&IKKE_VARIG.includes(tp);
   const hWarn24=needsH24&&hVal>0&&hVal<2.4;const hWarn22=needsH22&&hVal>0&&hVal<2.2;const hLow=showHeight&&hVal>0&&hVal<1.9;
   return(<>
     <div style={{display:"grid",gridTemplateColumns:showFloor?(showHeight?"130px 90px 1fr 1fr 60px 60px 55px 55px 24px":"130px 90px 1fr 1fr 70px 60px 60px 24px"):(showHeight?"140px 1fr 1fr 70px 70px 60px 60px 28px":"140px 1fr 1fr 80px 70px 70px 28px"),gap:4,padding:"8px 14px",borderBottom:`1px solid ${T.borderLight}`,alignItems:"center",background:hLow?T.redLight:(hWarn24||hWarn22)?T.amberLight:"transparent",transition:"background 0.15s"}}>
-      <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{types.map(t=><option key={t}>{t}</option>)}</select>
-      {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
+      <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et,un);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{types.map(t=><option key={t}>{t}</option>)}</select>
+      {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value,un);}} style={{padding:"5px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.text,width:"100%",fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
       <input type="text" inputMode="decimal" value={lt} onChange={e=>setLt(e.target.value)} onBlur={commit} placeholder="0.00" style={iStyle}/>
       <input type="text" inputMode="decimal" value={bt} onChange={e=>setBt(e.target.value)} onBlur={commit} placeholder="0.00" style={iStyle}/>
       <input type="text" inputMode="decimal" value={vt} onChange={e=>setVt(e.target.value)} onBlur={commit} placeholder="0.20" style={iStyle}/>
@@ -223,16 +292,16 @@ const RoomRowDesktop=memo(function RoomRowDesktop({id,type,l,b,v,h,etasje,types,
   );
 });
 
-const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
-  const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);
-  const commit=()=>onCommit(id,tp,lt,bt,vt,ht,et);
+const RoomRowMobile=memo(function RoomRowMobile({id,type,l,b,v,h,etasje,unit,types,col,onCommit,onDelete,canDelete,showHeight,showFloor}){
+  const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);const[un]=useState(unit||ENHETER[0]);
+  const commit=()=>onCommit(id,tp,lt,bt,vt,ht,et,un);
   const netto=roomNetto(lt,bt);const hVal=pf(ht);
   const needsH24=showHeight&&VARIG_OPPHOLD.includes(tp);const needsH22=showHeight&&IKKE_VARIG.includes(tp);const hWarn24=needsH24&&hVal>0&&hVal<2.4;const hWarn22=needsH22&&hVal>0&&hVal<2.2;const hLow=showHeight&&hVal>0&&hVal<1.9;
   return(
     <div style={{padding:14,borderBottom:`1px solid ${T.borderLight}`,background:hLow?T.redLight:(hWarn24||hWarn22)?T.amberLight:T.surface,transition:"background 0.15s"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:6}}>
-        <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:13,background:T.surfaceHigh,color:T.text,flex:1,fontFamily:T.font}}>{types.map(t=><option key={t}>{t}</option>)}</select>
-        {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.primary,width:110,fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
+        <select value={tp} onChange={e=>{setTp(e.target.value);onCommit(id,e.target.value,lt,bt,vt,ht,et,un);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:13,background:T.surfaceHigh,color:T.text,flex:1,fontFamily:T.font}}>{types.map(t=><option key={t}>{t}</option>)}</select>
+        {showFloor&&<select value={et} onChange={e=>{setEt(e.target.value);onCommit(id,tp,lt,bt,vt,ht,e.target.value,un);}} style={{padding:"6px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surfaceHigh,color:T.primary,width:110,fontFamily:T.font}}>{ETASJER.map(e=><option key={e}>{e}</option>)}</select>}
         <button onClick={()=>onDelete(id)} disabled={!canDelete} style={{background:"none",border:"none",cursor:canDelete?"pointer":"default",color:canDelete?T.textMuted:"#e2e8f0",fontSize:20,padding:"0 4px"}}>{"×"}</button>
       </div>
       <div style={{display:"grid",gridTemplateColumns:showHeight?"1fr 1fr 1fr 1fr":"1fr 1fr 1fr",gap:8,marginBottom:8}}>
@@ -546,6 +615,10 @@ const PageRegler=memo(function PageRegler(){
   </div>);
 });
 
+const WallSettingsCard=memo(function WallSettingsCard({yttervegg,setYttervegg,innervegg,setInnervegg,isMobile}){
+  return(<Card style={{marginBottom:16}}><div style={{fontSize:13,fontWeight:700,color:T.text,marginBottom:14,fontFamily:T.font}}>Veggtykkelser</div><div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:12}}><div><div style={{fontSize:12,color:T.textSecondary,marginBottom:6,fontWeight:500}}>Yttervegg</div><input type="text" inputMode="decimal" value={yttervegg} onChange={e=>setYttervegg(e.target.value)} placeholder="0.25" style={iStyle}/></div><div><div style={{fontSize:12,color:T.textSecondary,marginBottom:6,fontWeight:500}}>Innervegg</div><input type="text" inputMode="decimal" value={innervegg} onChange={e=>setInnervegg(e.target.value)} placeholder="0.10" style={iStyle}/></div></div><div style={{fontSize:11,color:T.textMuted,marginTop:10,lineHeight:1.6}}>NS 3940: BRA måles fra innsiden av yttervegg og inkluderer innervegger. BYA måles fra utsiden av yttervegg og beregnes fra rommene i 1. etasje.</div></Card>);
+});
+
 const PageDash=memo(function PageDash({totBRA,totBTA,totBYA,ugrad,ugCol,ugOk,onGo}){
   const sc=[{id:"bra",label:"BRA-kalkulator",sub:"Beregn bruksareal",col:T.primary,icon:"square_foot"},{id:"bya",label:"BYA-kalkulator",sub:"Beregn bebygd areal",col:T.amber,icon:"home_work"},{id:"ugrad",label:"Utnyttelsesgrad",sub:"Kontroller mot reguleringsplan",col:T.green,icon:"thermostat"},{id:"klima",label:"Klimagass",sub:"Forenklet utslippsindikator",col:T.emerald,icon:"eco"},{id:"regler",label:"Regelverk",sub:"TEK17 og NS 3940",col:T.cyan,icon:"gavel"},{id:"rapport",label:"Rapport",sub:"Last ned PDF-rapport",col:T.purple,icon:"description"}];
   return(<div>
@@ -572,7 +645,7 @@ const PageDash=memo(function PageDash({totBRA,totBTA,totBYA,ugrad,ugCol,ugOk,onG
   </div>);
 });
 
-const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,totTBA,commitRI,commitRB,commitRE,commitKL,commitTBA,deleteRI,deleteRB,deleteRE,deleteKL,deleteTBA,addRI,addRB,addRE,addKL,addTBA,onGo,isMobile}){
+const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,totTBA,commitRI,commitRB,commitRE,commitKL,commitTBA,deleteRI,deleteRB,deleteRE,deleteKL,deleteTBA,addRI,addRB,addRE,addKL,addTBA,onGo,isMobile,yttervegg,setYttervegg,innervegg,setInnervegg}){
   const hWarns=rI.filter(r=>{const hv=pf(r.h);return hv>0&&((VARIG_OPPHOLD.includes(r.type)&&hv<2.4)||(IKKE_VARIG.includes(r.type)&&hv<2.2)||hv<1.9);}).length;
   const floorSums=useMemo(()=>{const s={};ETASJER.forEach(e=>{const sum=rI.filter(r=>(r.etasje||ETASJER[0])===e).reduce((a,r)=>a+roomNetto(r.l,r.b),0);if(sum>0)s[e]=sum;});return s;},[rI]);
   const hasFloors=Object.keys(floorSums).length>1;
@@ -593,7 +666,7 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
     <div style={{padding:"10px 14px",background:T.indigoLight,border:"1px solid #c7d2fe",borderRadius:T.radiusSm,marginBottom:8,fontSize:12,color:"#4338ca",lineHeight:1.5}}>
       <b>Kjeller og Loft</b> — Måleverdig areal krever fri høyde minst <b>1,90 m</b> og bredde minst <b>0,60 x 0,60 m</b>. Totalt: <b>{totKL.toFixed(2)} m{"²"}</b>
     </div>
-    <RoomTable rows={kl} onCommit={commitKL} onDelete={deleteKL} onAdd={addKL} types={ROM_KL} col={T.indigo} label="Kjeller/Loft" showHeight={true} isMobile={isMobile}/>
+    <RoomTable rows={kl} onCommit={commitKL} onDelete={deleteKL} onAdd={addKL} types={ROM_KL} col={T.indigo} label="Kjeller/Loft" showHeight={true} showFloor={true} isMobile={isMobile}/>
     <RoomTable rows={tba} onCommit={commitTBA} onDelete={deleteTBA} onAdd={addTBA} types={ROM_TBA} col={T.cyan} label="TBA (telles IKKE i BRA)" showFloor={true} isMobile={isMobile}/>
     {totTBA>0&&<div style={{padding:"10px 14px",background:T.cyanLight,border:"1px solid #a5f3fc",borderRadius:T.radiusSm,fontSize:12,color:"#155e75",marginBottom:16}}>TBA {totTBA.toFixed(2)} m{"²"} — oppgis separat, inngår ikke i BRA.</div>}
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:16}}>
@@ -605,12 +678,12 @@ const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRA
   </div>);
 });
 
-const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA,deleteBYA,addBYA,onGo,isMobile}){
+const PageBYA=memo(function PageBYA({bya,totBYA,parkering,setParkering,commitBYA,deleteBYA,addBYA,onGo,isMobile,yttervegg,setYttervegg,innervegg,setInnervegg,byaByRooms}){
   const parkBYA = (pf(parkering.std) * PARK_M2) + (pf(parkering.hc) * PARK_HC_M2) + (pf(parkering.sykkel) * PARK_SYKKEL_M2);
-  const totalBYA=totBYA+parkBYA;
+  const totalBYA=byaByRooms+totBYA+parkBYA;
   return(<div>
     <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}><div><div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.4px",marginBottom:2,fontFamily:T.font}}>BYA — Bebygd areal</div><div style={{fontSize:13,color:T.textSecondary}}>Utvendige mål per bygningsdel pluss parkering.</div></div><Btn label="Neste: U-grad" onClick={()=>onGo("ugrad")} primary small/></div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BYA" value={totalBYA.toFixed(2)+" m²"} sub="inkl. parkering"/><KPI label="Bygningsdeler" value={totBYA.toFixed(2)+" m²"} sub="uten parkering"/><KPI label="Parkering" value={parkBYA>0?parkBYA.toFixed(0)+" m²":"--"} sub={(pf(parkering.std)+pf(parkering.hc)+pf(parkering.sykkel))>0?(pf(parkering.std)+pf(parkering.hc)+pf(parkering.sykkel))+" plasser":"Ingen plasser"}/></div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:12,marginBottom:20}}><KPI label="Totalt BYA" value={totalBYA.toFixed(2)+" m²"} sub="inkl. parkering"/><KPI label="1. etasje" value={byaByRooms>0?byaByRooms.toFixed(2)+" m²":"--"} sub="rom + yttervegg"/><KPI label="Bygningsdeler" value={totBYA.toFixed(2)+" m²"} sub="separate tiltak"/><KPI label="Parkering" value={parkBYA>0?parkBYA.toFixed(0)+" m²":"--"} sub={(pf(parkering.std)+pf(parkering.hc)+pf(parkering.sykkel))>0?(pf(parkering.std)+pf(parkering.hc)+pf(parkering.sykkel))+" plasser":"Ingen plasser"}/></div>
 
     <BYATable rows={bya} onCommit={commitBYA} onDelete={deleteBYA} onAdd={addBYA} isMobile={isMobile}/>
     <div style={{padding:"10px 14px",background:T.amberLight,border:"1px solid #fde68a",borderRadius:T.radiusSm,fontSize:12,color:"#92400e",lineHeight:1.6,marginBottom:16}}>Åpne carporter og andre åpne konstruksjoner uten omsluttende vegger har ikke målbart BRA eller BTA. De skal normalt kun føres med BYA. Carport uten omsluttende vegger skal ikke regnes som BRA.</div>
@@ -673,7 +746,7 @@ class ErrorBoundary extends Component {
 const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, kl, tba, bya, parkering, updatePos, tomte, isMobile }) {
   const wrapRefs = useRef({});
   const [dragging, setDragging] = useState(null);
-  const GRID = 10;
+  const GRID = SNAP_GRID_PX;
 
   const floors = useMemo(() => {
     return ETASJER.map((floorKey) => ({
@@ -880,7 +953,7 @@ const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,s
   </div>);
 });
 
-const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,klRows,totTBA,tbaRows,totBYA,parkBYA,totalBYA,ugrad,ugOk,ugMaksN,ugCol,rI,rB,rE,byaRows,parkering,tomteAreal,klimaType,isMobile}){
+const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,klRows,totTBA,tbaRows,totBYA,parkBYA,totalBYA,ugrad,ugOk,ugMaksN,ugCol,rI,rB,rE,byaRows,parkering,tomteAreal,klimaType,isMobile,yttervegg,innervegg,byaByRooms}){
   const[generating,setGenerating]=useState(false);
   const[pdfStatus,setPdfStatus]=useState("");
   const[prosjekt,setProsjekt]=useState("");const[adresse,setAdresse]=useState("");const[tiltakshaver,setTiltakshaver]=useState("");
@@ -901,8 +974,34 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
   const waitForStableRender = useCallback(async()=>{
     if(document.fonts?.ready) await document.fonts.ready;
     await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));
-    await new Promise(res=>setTimeout(res, 80));
+    await new Promise(res=>setTimeout(res, 120));
   },[]);
+
+  const addCanvasToPdf = useCallback((doc, canvas, { margin = 10, startOnCurrentPage = true } = {}) => {
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const usableW = pageW - margin * 2;
+    const usableH = pageH - margin * 2;
+    const scale = usableW / canvas.width;
+    const slicePx = Math.max(1, Math.floor(usableH / scale));
+    let y = 0;
+    let first = true;
+    while (y < canvas.height) {
+      const h = Math.min(slicePx, canvas.height - y);
+      const slice = document.createElement("canvas");
+      slice.width = canvas.width;
+      slice.height = h;
+      const ctx = slice.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, slice.width, slice.height);
+      ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+      const imgH = h * scale;
+      if (!first || !startOnCurrentPage) doc.addPage();
+      doc.addImage(slice.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH, undefined, "FAST");
+      first = false;
+      y += h;
+    }
+  }, []);
 
   const generatePDF=useCallback(async()=>{
     if(!exportRef.current) return;
@@ -912,55 +1011,54 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       const [{ jsPDF }, html2canvasModule] = await Promise.all([import("jspdf"), import("html2canvas")]);
       const html2canvas = html2canvasModule.default || html2canvasModule;
       await waitForStableRender();
-      setPdfStatus("Rendrer rapportside …");
-      const canvas = await html2canvas(exportRef.current, {
-        scale: Math.max(2, window.devicePixelRatio || 1),
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        windowWidth: exportRef.current.scrollWidth,
-        windowHeight: exportRef.current.scrollHeight,
-      });
-      const imgData = canvas.toDataURL("image/png");
-      const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-      const pageW=210, pageH=297, margin=10;
-      const usableW=pageW-(margin*2);
-      const imgH=(canvas.height*usableW)/canvas.width;
-      const pageInnerH=pageH-(margin*2);
-      let heightLeft=imgH;
-      let position=margin;
-      setPdfStatus("Setter sammen PDF …");
-      doc.addImage(imgData,"PNG",margin,position,usableW,imgH,undefined,"FAST");
-      heightLeft-=pageInnerH;
-      while(heightLeft>0){
-        position = margin - (imgH - heightLeft);
-        doc.addPage();
-        doc.addImage(imgData,"PNG",margin,position,usableW,imgH,undefined,"FAST");
-        heightLeft-=pageInnerH;
+      const nodes = Array.from(exportRef.current.children).filter(Boolean);
+      if(!nodes.length) throw new Error("Ingen rapportsider å rendre.");
+      const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+      let firstSection=true;
+      for(let i=0;i<nodes.length;i++){
+        setPdfStatus(`Rendrer seksjon ${i+1} av ${nodes.length} …`);
+        const canvas = await html2canvas(nodes[i], {
+          scale: 1.5,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          windowWidth: nodes[i].scrollWidth,
+          windowHeight: nodes[i].scrollHeight,
+          scrollX: 0,
+          scrollY: 0,
+        });
+        addCanvasToPdf(doc, canvas, { startOnCurrentPage: firstSection });
+        firstSection=false;
       }
       const filename="byggkalk-"+(prosjekt?prosjekt.replace(/[^a-zA-Z0-9]/g,"-").toLowerCase()+"-":"")+today.toISOString().slice(0,10)+".pdf";
       doc.save(filename);
       setPdfStatus("PDF lastet ned.");
     }catch(e){
       console.error(e);
-      setPdfStatus("PDF kunne ikke genereres. Vent til rapporten er ferdig rendret og prøv igjen.");
+      setPdfStatus("PDF kunne ikke genereres. Prøv igjen når rapporten er ferdig rendret.");
     }finally{
       setGenerating(false);
     }
-  },[prosjekt,today,waitForStableRender]);
+  },[addCanvasToPdf,prosjekt,today,waitForStableRender]);
 
-  const InfoTable=({ rows, kind })=>(<div style={{display:"grid",gap:6}}>{rows.filter(r=>kind==="bya"?(byaBYA(r.l,r.b,r.v,r.type).bya>0||pf(r.l)>0):roomNetto(r.l,r.b)>0).map(r=>{const netto=roomNetto(r.l,r.b); const brutto=roomBrutto(r.l,r.b,r.v); const byaVal=kind==="bya"?byaBYA(r.l,r.b,r.v,r.type).bya:0;return <div key={r.id} style={{display:"grid",gridTemplateColumns:kind==="bya"?"1.6fr .8fr .8fr .8fr .8fr":"1.6fr .8fr .8fr .8fr .8fr .8fr",gap:8,fontSize:11,padding:"7px 0",borderBottom:`1px solid ${T.borderLight}`}}><div style={{fontWeight:700,color:T.text}}>{r.type}</div><div style={{color:T.textSecondary}}>{pf(r.l).toFixed(2)}</div><div style={{color:T.textSecondary}}>{pf(r.b).toFixed(2)}</div><div style={{color:T.textSecondary}}>{pf(r.v).toFixed(2)}</div>{kind==="bya"?<div style={{fontWeight:700,color:T.amber,textAlign:"right"}}>{byaVal.toFixed(2)}</div>:<><div style={{color:T.textSecondary,textAlign:"right"}}>{netto.toFixed(2)}</div><div style={{fontWeight:700,color:T.text,textAlign:"right"}}>{brutto.toFixed(2)}</div></>}</div>;})}</div>);
+  const InfoTable=({ rows, kind })=>(<div style={{display:"grid",gap:6}}>{rows.filter(r=>kind==="bya"?(byaBYA(r.l,r.b,yttervegg,r.type).bya>0||pf(r.l)>0):roomNetto(r.l,r.b)>0).map(r=>{const netto=roomNetto(r.l,r.b); const brutto=roomBrutto(r.l,r.b,kind==="bya"?yttervegg:innervegg); const byaVal=kind==="bya"?byaBYA(r.l,r.b,yttervegg,r.type).bya:0; const braVal=kind!=="bya"?(isRoomMeasurable(r)?netto:0):0; return <div key={r.id} style={{display:"grid",gridTemplateColumns:kind==="bya"?"1.4fr .7fr .7fr .7fr .7fr .9fr":"1.2fr .8fr .7fr .7fr .7fr .7fr .8fr .8fr",gap:8,fontSize:11,padding:"7px 0",borderBottom:`1px solid ${T.borderLight}`}}><div style={{fontWeight:700,color:T.text}}>{r.type}</div>{kind!=="bya"&&<div style={{color:T.textSecondary}}>{r.etasje||"—"}</div>}<div style={{color:T.textSecondary}}>{pf(r.l).toFixed(2)}</div><div style={{color:T.textSecondary}}>{pf(r.b).toFixed(2)}</div><div style={{color:T.textSecondary}}>{kind==="bya"?normWall(yttervegg,DEFAULT_OUTER_WALL).toFixed(2):normWall(innervegg,DEFAULT_INNER_WALL).toFixed(2)}</div>{kind!=="bya"&&<div style={{color:T.textSecondary}}>{pf(r.h).toFixed(2)}</div>}{kind==="bya"?<><div style={{color:T.textSecondary}}>{byaVal.toFixed(2)}</div><div style={{color:T.textSecondary}}>{r.etasje||"1. etasje"}</div></>:<><div style={{color:T.textSecondary,textAlign:"right"}}>{braVal.toFixed(2)}</div><div style={{fontWeight:700,color:isRoomMeasurable(r)?T.text:T.red,textAlign:"right"}}>{isRoomMeasurable(r)?brutto.toFixed(2):"0.00"}</div></>}</div>;})}</div>);
+
+  const floorPreview=(floorName)=>{
+    const rooms=collectFloorRooms(floorName,rI,rB,rE,klRows,tbaRows,byaRows,parkering);
+    const maxX=Math.max(900,...rooms.map(r=>r.x+r.w+100));const maxY=Math.max(520,...rooms.map(r=>r.y+r.h+100));
+    return <div key={floorName} style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18,breakInside:"avoid"}}><div style={{fontSize:16,fontWeight:800,marginBottom:12}}>Plantegning — {floorName}</div><div style={{position:"relative",width:maxX,height:maxY,border:`1px solid ${T.border}`,borderRadius:12,overflow:"hidden",backgroundImage:"linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px)",backgroundSize:`${SNAP_GRID_PX}px ${SNAP_GRID_PX}px`}}>{rooms.map(r=>{const palette=r.cat==="i"?{b:T.primary,f:T.primaryLight}:r.cat==="b"?{b:T.green,f:T.greenLight}:r.cat==="e"?{b:T.purple,f:T.purpleLight}:r.cat==="kl"?{b:T.indigo,f:T.indigoLight}:r.cat==="tba"?{b:T.cyan,f:T.cyanLight}:r.cat==="park"?{b:"#475569",f:"#f8fafc"}:{b:T.amber,f:T.amberLight};return <div key={r.id} style={{position:"absolute",left:r.x,top:r.y,width:r.w,height:r.h,border:`2px solid ${palette.b}`,background:palette.f,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",padding:4,boxSizing:"border-box"}}><div><div style={{fontSize:10,fontWeight:800,lineHeight:1.1}}>{r.type}</div><div style={{fontSize:9,color:T.textSecondary,marginTop:2}}>{r.area.toFixed(1)} m²</div></div></div>;})}</div></div>;
+  };
 
   return(<div>
     <div style={{marginBottom:20}}><div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.4px",marginBottom:2,fontFamily:T.font}}>Rapport</div><div style={{fontSize:13,color:T.textSecondary}}>Last ned en PDF-rapport med alle beregninger.</div></div>
-    {!hasData?<Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:6}}>Ingen beregninger</div><div style={{fontSize:13,color:T.textSecondary}}>Legg inn data i BRA/BYA-kalkulatorene.</div></div></Card>:(<div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 320px",gap:16,alignItems:"start"}}><Card><div style={{marginBottom:20,paddingBottom:16,borderBottom:`1px solid ${T.border}`}}><div style={{fontSize:13,fontWeight:700,color:T.text,marginBottom:12,fontFamily:T.font}}>Prosjektinfo (valgfritt)</div><div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:10}}><div><div style={{fontSize:11,color:T.textSecondary,marginBottom:4}}>Prosjektnavn</div><input type="text" value={prosjekt} onChange={e=>setProsjekt(e.target.value)} placeholder="F.eks. Enebolig Smestad" style={iStyle}/></div><div><div style={{fontSize:11,color:T.textSecondary,marginBottom:4}}>Adresse</div><input type="text" value={adresse} onChange={e=>setAdresse(e.target.value)} placeholder="F.eks. Smestadveien 10" style={iStyle}/></div><div><div style={{fontSize:11,color:T.textSecondary,marginBottom:4}}>Tiltakshaver</div><input type="text" value={tiltakshaver} onChange={e=>setTiltakshaver(e.target.value)} placeholder="F.eks. Ola Nordmann" style={iStyle}/></div></div></div><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,paddingBottom:14,borderBottom:`1px solid ${T.border}`}}><div><div style={{fontSize:15,fontWeight:700,color:T.text,fontFamily:T.font}}>{prosjekt||"Arealrapport"}</div><div style={{fontSize:12,color:T.textMuted}}>{datoStr}{adresse?" — "+adresse:""}</div></div><Badge label="PDF" col={T.primary}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12,marginBottom:20}}><div style={{padding:16,background:T.primaryLight,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:T.primary,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BRA</div><div style={{fontSize:22,fontWeight:800,color:T.text,fontFamily:T.font}}>{totBRA.toFixed(2)}</div><div style={{fontSize:11,color:T.textMuted}}>m{"²"}</div></div><div style={{padding:16,background:T.amberLight,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:T.amber,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BYA</div><div style={{fontSize:22,fontWeight:800,color:T.text,fontFamily:T.font}}>{totalBYA.toFixed(2)}</div><div style={{fontSize:11,color:T.textMuted}}>m{"²"}{parkBYA>0?" (inkl. P)":""}</div></div><div style={{padding:16,background:ugrad!==null?(ugOk===true?T.greenLight:ugOk===false?T.redLight:T.surfaceHigh):T.surfaceHigh,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:ugCol,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>U-grad</div><div style={{fontSize:22,fontWeight:800,color:T.text,fontFamily:T.font}}>{ugrad!==null?ugrad.toFixed(1):"—"}</div><div style={{fontSize:11,color:T.textMuted}}>{ugrad!==null?"%":"--"}</div></div></div><div style={{padding:"14px 16px",background:T.surfaceHigh,borderRadius:10,border:`1px solid ${T.border}`,marginBottom:16}}><div style={{fontSize:13,color:T.textSecondary,lineHeight:1.7}}>Prosjektet har BRA {totBRA.toFixed(2)} m{"²"}, BYA {totalBYA.toFixed(2)} m{"²"}{parkBYA>0&&" (inkl. "+(pf(parkering.std)+pf(parkering.hc)+pf(parkering.sykkel))+" biloppstillingsplasser)"}{totTBA>0&&<>, TBA {totTBA.toFixed(2)} m{"²"}</>}{ugrad!==null&&<>, utnyttelsesgrad {ugrad.toFixed(1)}%</>}. Veiledende.</div></div><button onClick={generatePDF} disabled={generating} style={{width:"100%",padding:"14px 24px",background:generating?"#93c5fd":`linear-gradient(135deg,${T.primary},${T.primaryDark})`,color:T.onPrimary,border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:generating?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 14px rgba(59,130,246,0.3)",fontFamily:T.font,transition:"all 0.15s"}}>{generating?<><div style={{width:18,height:18,border:"2px solid rgba(255,255,255,0.3)",borderTopColor:T.onPrimary,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/>Genererer...</>:<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Last ned PDF</>}</button>{!!pdfStatus&&<div style={{marginTop:12,padding:"10px 12px",borderRadius:10,background:pdfStatus.includes("kunne ikke")?T.redLight:pdfStatus.includes("lastet ned")?T.greenLight:T.surfaceHigh,border:`1px solid ${pdfStatus.includes("kunne ikke")?"#fecaca":pdfStatus.includes("lastet ned")?"#a7f3d0":T.border}`,fontSize:12,color:pdfStatus.includes("kunne ikke")?T.red:pdfStatus.includes("lastet ned")?T.green:T.textSecondary}}>{pdfStatus}</div>}<style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></Card>{!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:T.text,marginBottom:12,fontFamily:T.font}}>Rapporten inneholder</div>{["Prosjektinfo","BRA netto og brutto per rom","Veggtykkelse per rom","Etasjefordeling med delsummer","Takhøydekontroll (TEK17)","Kjeller/Loft (måleverdigkrav)","TBA (terrasse/balkong)","BYA med lengde, bredde og vegg","Parkering (biloppstillingsplasser)","%-BYA vs %-BRA","Klimagassindikator","Plantegning med alle romtyper","NS 3940:2023 / TEK17"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:T.green+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={T.green} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:T.textSecondary}}>{item}</span></div>)}</Card></div>}</div>)}
-    {hasData&&<div style={{position:"fixed",left:-20000,top:0,pointerEvents:"none",opacity:1}}><div ref={exportRef} style={{width:1120,background:"#ffffff",color:T.text,padding:32,fontFamily:T.font}}><div style={{padding:24,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18,background:"linear-gradient(135deg,#eff6ff,#ffffff)"}}><div style={{fontSize:28,fontWeight:900,marginBottom:6}}>{prosjekt||"Arealrapport"}</div><div style={{fontSize:13,color:T.textSecondary}}>{datoStr}{adresse?` — ${adresse}`:""}{tiltakshaver?` — Tiltakshaver: ${tiltakshaver}`:""}</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginTop:18}}><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:T.primaryLight}}><div style={{fontSize:10,textTransform:"uppercase",color:T.primary,fontWeight:700}}>BRA</div><div style={{fontSize:24,fontWeight:900}}>{totBRA.toFixed(2)} m²</div></div><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:T.purpleLight}}><div style={{fontSize:10,textTransform:"uppercase",color:T.purple,fontWeight:700}}>BTA</div><div style={{fontSize:24,fontWeight:900}}>{totBTA.toFixed(2)} m²</div></div><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:T.amberLight}}><div style={{fontSize:10,textTransform:"uppercase",color:T.amber,fontWeight:700}}>BYA</div><div style={{fontSize:24,fontWeight:900}}>{totalBYA.toFixed(2)} m²</div></div><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:ugOk?T.greenLight:T.redLight}}><div style={{fontSize:10,textTransform:"uppercase",color:ugCol,fontWeight:700}}>U-grad</div><div style={{fontSize:24,fontWeight:900}}>{ugrad!==null?ugrad.toFixed(1):"--"}%</div></div></div></div><div style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18}}><div style={{fontSize:16,fontWeight:800,marginBottom:12}}>Sammendrag</div><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,fontSize:12}}>{[["BRA-i",totBRAi],["BRA-b",totBRAb],["BRA-e",totBRAe],["Kjeller/Loft",totKL],["TBA",totTBA],["Parkering BYA",parkBYA]].map(([label,val])=><div key={label} style={{padding:10,border:`1px solid ${T.borderLight}`,borderRadius:10}}><div style={{fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700}}>{label}</div><div style={{fontSize:18,fontWeight:800}}>{Number(val).toFixed(2)} m²</div></div>)}</div></div>{reportSections.map(section=>section.rows&&section.rows.length>0&&(<div key={section.title} style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18}}><div style={{fontSize:16,fontWeight:800,marginBottom:12,color:section.color}}>{section.title}</div><div style={{display:"grid",gridTemplateColumns:section.kind==="bya"?"1.6fr .8fr .8fr .8fr .8fr":"1.6fr .8fr .8fr .8fr .8fr .8fr",gap:8,fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700,paddingBottom:8,borderBottom:`1px solid ${T.border}`}}><div>Type</div><div>L</div><div>B</div><div>Vegg</div>{section.kind==="bya"?<div style={{textAlign:"right"}}>BYA</div>:<><div style={{textAlign:"right"}}>Netto</div><div style={{textAlign:"right"}}>Brutto</div></>}</div><InfoTable rows={section.rows} kind={section.kind} /></div>))}{parkBYA>0&&<div style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18,background:T.indigoLight}}><div style={{fontSize:16,fontWeight:800,marginBottom:8,color:T.indigo}}>Parkering</div><div style={{fontSize:12,color:T.textSecondary}}>Standard: {pf(parkering.std)} · HC: {pf(parkering.hc)} · Sykkel: {pf(parkering.sykkel)} · Totalt BYA: {parkBYA.toFixed(2)} m²</div></div>}<div style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18}}><div style={{fontSize:16,fontWeight:800,marginBottom:8}}>Klimagassindikator</div><div style={{fontSize:12,color:T.textSecondary}}>Bygningstype: {klimaValg.label} · Veiledende materialutslipp: {(totBTA*klimaValg.co2).toFixed(1)} kg CO₂e ({klimaValg.co2.toFixed(1)} kg/m² BTA)</div></div>{reportFloors.map(floorName=>{const rooms=collectFloorRooms(floorName,rI,rB,rE,klRows,tbaRows,byaRows,parkering);const maxX=Math.max(900,...rooms.map(r=>r.x+r.w+100));const maxY=Math.max(520,...rooms.map(r=>r.y+r.h+100));return <div key={floorName} style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18,breakInside:"avoid"}}><div style={{fontSize:16,fontWeight:800,marginBottom:12}}>Plantegning — {floorName}</div><div style={{position:"relative",width:maxX,height:maxY,border:`1px solid ${T.border}`,borderRadius:12,overflow:"hidden",backgroundImage:"linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px)",backgroundSize:"10px 10px"}}>{rooms.map(r=>{const palette=r.cat==="i"?{b:T.primary,f:T.primaryLight}:r.cat==="b"?{b:T.green,f:T.greenLight}:r.cat==="e"?{b:T.purple,f:T.purpleLight}:r.cat==="kl"?{b:T.indigo,f:T.indigoLight}:r.cat==="tba"?{b:T.cyan,f:T.cyanLight}:r.cat==="park"?{b:"#475569",f:"#f8fafc"}:{b:T.amber,f:T.amberLight};return <div key={r.id} style={{position:"absolute",left:r.x,top:r.y,width:r.w,height:r.h,border:`2px solid ${palette.b}`,background:palette.f,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",padding:4,boxSizing:"border-box"}}><div><div style={{fontSize:10,fontWeight:800,lineHeight:1.1}}>{r.type}</div><div style={{fontSize:9,color:T.textSecondary,marginTop:2}}>{r.area.toFixed(1)} m²</div></div></div>;})}</div></div>;})}</div></div>}
+    {!hasData?<Card><div style={{textAlign:"center",padding:"40px 20px"}}><div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:6}}>Ingen beregninger</div><div style={{fontSize:13,color:T.textSecondary}}>Legg inn data i BRA/BYA-kalkulatorene.</div></div></Card>:(<div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 320px",gap:16,alignItems:"start"}}><Card><div style={{marginBottom:20,paddingBottom:16,borderBottom:`1px solid ${T.border}`}}><div style={{fontSize:13,fontWeight:700,color:T.text,marginBottom:12,fontFamily:T.font}}>Prosjektinfo (valgfritt)</div><div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:10}}><div><div style={{fontSize:11,color:T.textSecondary,marginBottom:4}}>Prosjektnavn</div><input type="text" value={prosjekt} onChange={e=>setProsjekt(e.target.value)} placeholder="F.eks. Enebolig Smestad" style={iStyle}/></div><div><div style={{fontSize:11,color:T.textSecondary,marginBottom:4}}>Adresse</div><input type="text" value={adresse} onChange={e=>setAdresse(e.target.value)} placeholder="F.eks. Smestadveien 10" style={iStyle}/></div><div><div style={{fontSize:11,color:T.textSecondary,marginBottom:4}}>Tiltakshaver</div><input type="text" value={tiltakshaver} onChange={e=>setTiltakshaver(e.target.value)} placeholder="F.eks. Ola Nordmann" style={iStyle}/></div></div></div><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,paddingBottom:14,borderBottom:`1px solid ${T.border}`}}><div><div style={{fontSize:15,fontWeight:700,color:T.text,fontFamily:T.font}}>{prosjekt||"Arealrapport"}</div><div style={{fontSize:12,color:T.textMuted}}>{datoStr}{adresse?" — "+adresse:""}</div></div><Badge label="PDF" col={T.primary}/></div><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12,marginBottom:20}}><div style={{padding:16,background:T.primaryLight,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:T.primary,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BRA</div><div style={{fontSize:22,fontWeight:800,color:T.text,fontFamily:T.font}}>{totBRA.toFixed(2)}</div><div style={{fontSize:11,color:T.textMuted}}>m²</div></div><div style={{padding:16,background:T.amberLight,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:T.amber,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>Total BYA</div><div style={{fontSize:22,fontWeight:800,color:T.text,fontFamily:T.font}}>{totalBYA.toFixed(2)}</div><div style={{fontSize:11,color:T.textMuted}}>m²{parkBYA>0?" (inkl. P)":""}</div></div><div style={{padding:16,background:ugrad!==null?(ugOk===true?T.greenLight:ugOk===false?T.redLight:T.surfaceHigh):T.surfaceHigh,borderRadius:10,textAlign:"center"}}><div style={{fontSize:9,color:ugCol,fontWeight:600,textTransform:"uppercase",marginBottom:6}}>U-grad</div><div style={{fontSize:22,fontWeight:800,color:T.text,fontFamily:T.font}}>{ugrad!==null?ugrad.toFixed(1):"—"}</div><div style={{fontSize:11,color:T.textMuted}}>{ugrad!==null?"%":"--"}</div></div></div><div style={{padding:"14px 16px",background:T.surfaceHigh,borderRadius:10,border:`1px solid ${T.border}`,marginBottom:16}}><div style={{fontSize:13,color:T.textSecondary,lineHeight:1.7}}>Prosjektet har BRA {totBRA.toFixed(2)} m², BYA {totalBYA.toFixed(2)} m²{parkBYA>0&&" (inkl. "+(pf(parkering.std)+pf(parkering.hc)+pf(parkering.sykkel))+" biloppstillingsplasser)"}{totTBA>0&&<>, TBA {totTBA.toFixed(2)} m²</>}{ugrad!==null&&<>, utnyttelsesgrad {ugrad.toFixed(1)}%</>}. Veggtykkelser: yttervegg {normWall(yttervegg,DEFAULT_OUTER_WALL).toFixed(2)} m og innervegg {normWall(innervegg,DEFAULT_INNER_WALL).toFixed(2)} m.</div></div><button onClick={generatePDF} disabled={generating} style={{width:"100%",padding:"14px 24px",background:generating?"#93c5fd":`linear-gradient(135deg,${T.primary},${T.primaryDark})`,color:T.onPrimary,border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:generating?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 14px rgba(59,130,246,0.3)",fontFamily:T.font,transition:"all 0.15s"}}>{generating?<><div style={{width:18,height:18,border:"2px solid rgba(255,255,255,0.3)",borderTopColor:T.onPrimary,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/>Genererer...</>:<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Last ned PDF</>}</button>{!!pdfStatus&&<div style={{marginTop:12,padding:"10px 12px",borderRadius:10,background:pdfStatus.includes("kunne ikke")?T.redLight:pdfStatus.includes("lastet ned")?T.greenLight:T.surfaceHigh,border:`1px solid ${pdfStatus.includes("kunne ikke")?"#fecaca":pdfStatus.includes("lastet ned")?"#a7f3d0":T.border}`,fontSize:12,color:pdfStatus.includes("kunne ikke")?T.red:pdfStatus.includes("lastet ned")?T.green:T.textSecondary}}>{pdfStatus}</div>}<style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></Card>{!isMobile&&<div><Card><div style={{fontSize:12,fontWeight:700,color:T.text,marginBottom:12,fontFamily:T.font}}>Rapporten inneholder</div>{["Prosjektinfo","BRA med 1,90m-regel","Yttervegg og innervegg","Etasje og takhøyde per rom","1. etasje-BYA fra rom","Visuell plan (WYSIWYG)","Parkering og separate BYA-tiltak","NS 3940 / TEK17"].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{width:18,height:18,borderRadius:5,background:T.green+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={T.green} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><span style={{fontSize:12,color:T.textSecondary}}>{item}</span></div>)}</Card></div>}</div>)}
+    {hasData&&<div style={{position:"fixed",left:-20000,top:0,pointerEvents:"none",opacity:1}}><div ref={exportRef} style={{width:1120,background:"#ffffff",color:T.text,padding:32,fontFamily:T.font}}><div style={{padding:24,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18,background:"linear-gradient(135deg,#eff6ff,#ffffff)"}}><div style={{fontSize:28,fontWeight:900,marginBottom:6}}>{prosjekt||"Arealrapport"}</div><div style={{fontSize:13,color:T.textSecondary}}>{datoStr}{adresse?` — ${adresse}`:""}{tiltakshaver?` — Tiltakshaver: ${tiltakshaver}`:""}</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginTop:18}}><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:T.primaryLight}}><div style={{fontSize:10,textTransform:"uppercase",color:T.primary,fontWeight:700}}>BRA</div><div style={{fontSize:24,fontWeight:900}}>{totBRA.toFixed(2)} m²</div></div><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:T.purpleLight}}><div style={{fontSize:10,textTransform:"uppercase",color:T.purple,fontWeight:700}}>BTA</div><div style={{fontSize:24,fontWeight:900}}>{totBTA.toFixed(2)} m²</div></div><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:T.amberLight}}><div style={{fontSize:10,textTransform:"uppercase",color:T.amber,fontWeight:700}}>BYA</div><div style={{fontSize:24,fontWeight:900}}>{totalBYA.toFixed(2)} m²</div></div><div style={{padding:14,border:`1px solid ${T.border}`,borderRadius:12,background:ugOk?T.greenLight:T.redLight}}><div style={{fontSize:10,textTransform:"uppercase",color:ugCol,fontWeight:700}}>U-grad</div><div style={{fontSize:24,fontWeight:900}}>{ugrad!==null?ugrad.toFixed(1):"--"}%</div></div></div></div><div style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18}}><div style={{fontSize:16,fontWeight:800,marginBottom:12}}>Sammendrag</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,fontSize:12}}>{[["BRA-i",totBRAi],["BRA-b",totBRAb],["BRA-e",totBRAe],["Kjeller/Loft",totKL],["TBA",totTBA],["1. etasje BYA",byaByRooms],["Separate BYA",totBYA],["Parkering BYA",parkBYA]].map(([label,val])=><div key={label} style={{padding:10,border:`1px solid ${T.borderLight}`,borderRadius:10}}><div style={{fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700}}>{label}</div><div style={{fontSize:18,fontWeight:800}}>{Number(val).toFixed(2)} m²</div></div>)}</div><div style={{fontSize:12,color:T.textSecondary,marginTop:14,lineHeight:1.7}}>Yttervegg: {normWall(yttervegg,DEFAULT_OUTER_WALL).toFixed(2)} m · Innervegg: {normWall(innervegg,DEFAULT_INNER_WALL).toFixed(2)} m · NS 3940: BRA fra innsiden av yttervegg, BYA fra utsiden av yttervegg. Rom under 1,90 m takhøyde settes til 0 m² i BRA.</div></div>{reportSections.map(section=>section.rows&&section.rows.length>0&&(<div key={section.title} style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18}}><div style={{fontSize:16,fontWeight:800,marginBottom:12,color:section.color}}>{section.title}</div><div style={{display:"grid",gridTemplateColumns:section.kind==="bya"?"1.4fr .7fr .7fr .7fr .7fr .9fr":"1.2fr .8fr .7fr .7fr .7fr .7fr .8fr .8fr",gap:8,fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700,paddingBottom:8,borderBottom:`1px solid ${T.border}`}}><div>Type</div>{section.kind!=="bya"&&<div>Etasje</div>}<div>L</div><div>B</div><div>Vegg</div>{section.kind!=="bya"&&<div>H</div>}{section.kind==="bya"?<><div>BYA</div><div>Etasje</div></>:<><div style={{textAlign:"right"}}>BRA</div><div style={{textAlign:"right"}}>Brutto</div></>}</div><InfoTable rows={section.rows} kind={section.kind} /></div>))}{parkBYA>0&&<div style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18,background:T.indigoLight}}><div style={{fontSize:16,fontWeight:800,marginBottom:8,color:T.indigo}}>Parkering</div><div style={{fontSize:12,color:T.textSecondary}}>Standard: {pf(parkering.std)} · HC: {pf(parkering.hc)} · Sykkel: {pf(parkering.sykkel)} · Totalt BYA: {parkBYA.toFixed(2)} m²</div></div>}<div style={{padding:20,border:`1px solid ${T.border}`,borderRadius:18,marginBottom:18}}><div style={{fontSize:16,fontWeight:800,marginBottom:8}}>Klimagassindikator</div><div style={{fontSize:12,color:T.textSecondary}}>Bygningstype: {klimaValg.label} · Veiledende materialutslipp: {(totBTA*klimaValg.co2).toFixed(1)} kg CO₂e ({klimaValg.co2.toFixed(1)} kg/m² BTA)</div></div>{reportFloors.map(floorPreview)}</div></div>}
   </div>);
 });
 
-const PROJECTS_KEY="byggkalk_projects_v1";
+const PROJECTS_KEY="byggkalk_projects_v2";
 const ACTIVE_KEY="byggkalk_active_v1";
-const emptyProject=()=>({id:Date.now().toString(),name:"Nytt prosjekt",rI:[],rB:[],rE:[],kl:[],tba:[],bya:[],parkering:{std:"",hc:"",sykkel:""},tomte:"",ugType:"bya",ugMan:"",ugMaks:""});
+const emptyProject=()=>({id:Date.now().toString(),name:"Nytt prosjekt",rI:[],rB:[],rE:[],kl:[],tba:[],bya:[],parkering:{std:"",hc:"",sykkel:""},tomte:"",ugType:"bya",ugMan:"",ugMaks:"",yttervegg:String(DEFAULT_OUTER_WALL),innervegg:String(DEFAULT_INNER_WALL)});
 const loadProjects=()=>{try{const d=localStorage.getItem(PROJECTS_KEY);return d?JSON.parse(d):null;}catch{return null;}};
 const saveProjects=(projects)=>{try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));}catch(e){console.warn(e);}};
 const loadActiveId=()=>{try{return localStorage.getItem(ACTIVE_KEY)||null;}catch{return null;}};
@@ -999,23 +1097,25 @@ export default function App(){
   const[ugMan,setUgMan]=useState(proj.ugMan||"");const[ugMaks,setUgMaks]=useState(proj.ugMaks||"");
   const[klimaType,setKlimaType]=useState(proj.klimaType||"enebolig");
   const[bodInput,setBodInput]=useState(proj.bodInput||"");
+  const[yttervegg,setYttervegg]=useState(proj.yttervegg||String(DEFAULT_OUTER_WALL));
+  const[innervegg,setInnervegg]=useState(proj.innervegg||String(DEFAULT_INNER_WALL));
   const[lastSaved,setLastSaved]=useState(null);
 
   useEffect(()=>{
     const timer=setTimeout(()=>{
       setProjects(prev=>{
-        const updated=prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput}:p);
+        const updated=prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput,yttervegg,innervegg}:p);
         saveProjects(updated);saveActiveId(activeId);
         setLastSaved(new Date().toLocaleTimeString('nb-NO', {hour: '2-digit', minute:'2-digit'}));
         return updated;
       });
     },500);
     return()=>clearTimeout(timer);
-  },[rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,activeId,klimaType,bodInput]);
+  },[rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,activeId,klimaType,bodInput,yttervegg,innervegg]);
 
   const switchProject=useCallback((id)=>{
     setProjects(prev=>{
-      const updated=prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput}:p);
+      const updated=prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput,yttervegg,innervegg}:p);
       saveProjects(updated);
       const target=updated.find(p=>p.id===id);
       if(target){
@@ -1026,22 +1126,23 @@ export default function App(){
         setUgType(target.ugType||"bya");setUgMan(target.ugMan||"");setUgMaks(target.ugMaks||"");
         setKlimaType(target.klimaType||"enebolig");
         setBodInput(target.bodInput||"");
+        setYttervegg(target.yttervegg||String(DEFAULT_OUTER_WALL));setInnervegg(target.innervegg||String(DEFAULT_INNER_WALL));
       }
       return updated;
     });
     setActiveId(id);saveActiveId(id);
-  },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput]);
+  },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput,yttervegg,innervegg]);
 
   const addProject=useCallback(()=>{
     const name=window.prompt("Navn pa nytt prosjekt:","Nytt prosjekt");
     if(!name)return;
     const np={...emptyProject(),name};
     setProjects(prev=>{
-      const updated=[...prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput}:p),np];
+      const updated=[...prev.map(p=>p.id===activeId?{...p,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,klimaType,bodInput,yttervegg,innervegg}:p),np];
       saveProjects(updated);return updated;
     });
     switchProject(np.id);
-  },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,switchProject]);
+  },[activeId,rI,rB,rE,kl,tba,bya,parkering,tomte,ugType,ugMan,ugMaks,yttervegg,innervegg,switchProject]);
 
   const renameProject=useCallback((id,name)=>{
     setProjects(prev=>{const updated=prev.map(p=>p.id===id?{...p,name}:p);saveProjects(updated);return updated;});
@@ -1057,18 +1158,23 @@ export default function App(){
     });
   },[projects.length,activeId,switchProject]);
 
-  const isMV=(r)=>{const h=pf(r.h);const b=pf(r.b);return(h===0||h>=1.9)&&(b===0||b>=0.6);};
-  const totBRAi=rI.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);const totBRAb=rB.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);const totBRAe=rE.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);
-  const totKL=kl.reduce((s,r)=>s+(isMV(r)?roomNetto(r.l,r.b):0),0);
+  const isMV=isRoomMeasurable;
+  const innerWallN=normWall(innervegg,DEFAULT_INNER_WALL);
+  const outerWallN=normWall(yttervegg,DEFAULT_OUTER_WALL);
+  const totBRAi=calcBraForRows(rI,innerWallN);const totBRAb=calcBraForRows(rB,innerWallN);const totBRAe=calcBraForRows(rE,innerWallN);
+  const totKL=calcBraForRows(kl,innerWallN);
   const totBRA=totBRAi+totBRAb+totBRAe+totKL;
   const totTBA=tba.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
-  const totBYAbygg=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,r.v,r.type).bya,0);
+  const firstFloorRooms=[...rI,...rB,...rE,...kl].filter(r=>(r.etasje||ETASJER[0])===ETASJER[0]);
+  const byaByRooms=calcByaFromRooms(firstFloorRooms,innerWallN,outerWallN);
+  const extraBYA=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,outerWallN,r.type).bya,0);
+  const totBYAbygg=extraBYA+byaByRooms;
   const parkBYA = (pf(parkering.std) * PARK_M2) + (pf(parkering.hc) * PARK_HC_M2) + (pf(parkering.sykkel) * PARK_SYKKEL_M2);
   const totalBYA=totBYAbygg+parkBYA;
-  const totBTAi=rI.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
-  const totBTAb=rB.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
-  const totBTAe=rE.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
-  const totBTAkl=kl.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,r.v):0),0);
+  const totBTAi=rI.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
+  const totBTAb=rB.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
+  const totBTAe=rE.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
+  const totBTAkl=kl.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
   const totBTA=totBTAi+totBTAb+totBTAe+totBTAkl;const totKVA=totBTA-totBRA;
   const ugAreal=(ugType==="bya"||ugType==="pctbya")?totalBYA:(ugType==="bra"||ugType==="pctbra")?totBRA:pf(ugMan);const ugTomt=pf(tomte);
   const ugrad=ugTomt>0?(ugAreal/ugTomt)*100:null;const ugMaksN=pf(ugMaks);
@@ -1081,16 +1187,16 @@ export default function App(){
   const commitBYA=useCallback((id,type,l,b,v)=>setBya(p=>p.map(r=>r.id===id?{...r,type,l,b,v}:r)),[]);
   const deleteRI=useCallback(id=>setRI(p=>p.filter(r=>r.id!==id)),[]);const deleteRB=useCallback(id=>setRB(p=>p.filter(r=>r.id!==id)),[]);
   const deleteRE=useCallback(id=>setRE(p=>p.filter(r=>r.id!==id)),[]);const deleteBYA=useCallback(id=>setBya(p=>p.filter(r=>r.id!==id)),[]);
-  const addRI=useCallback(()=>setRI(p=>[...p,{id:stableId(),type:ROM_I[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[]);
-  const addRB=useCallback(()=>setRB(p=>[...p,{id:stableId(),type:ROM_B[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[]);
-  const addRE=useCallback(()=>setRE(p=>[...p,{id:stableId(),type:ROM_E[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[]);
+  const addRI=useCallback(()=>setRI(p=>[...p,{id:stableId(),type:ROM_I[0],l:"",b:"",v:String(innerWallN),h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[innerWallN]);
+  const addRB=useCallback(()=>setRB(p=>[...p,{id:stableId(),type:ROM_B[0],l:"",b:"",v:String(innerWallN),h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[innerWallN]);
+  const addRE=useCallback(()=>setRE(p=>[...p,{id:stableId(),type:ROM_E[0],l:"",b:"",v:String(innerWallN),h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50}]),[innerWallN]);
   const commitKL=useCallback((id,type,l,b,v,h,etasje,unit)=>setKL(p=>p.map(r=>r.id===id?{...r,type,l,b,v,h:h||r.h||"",etasje:etasje||r.etasje||"Kjeller",unit:unit||r.unit||ENHETER[0]}:r)),[]);
   const deleteKL=useCallback(id=>setKL(p=>p.filter(r=>r.id!==id)),[]);
-  const addKL=useCallback(()=>setKL(p=>[...p,{id:stableId(),type:ROM_KL[0],l:"",b:"",v:"",h:"",etasje:"Kjeller",unit:ENHETER[0],x:50,y:50}]),[]);
+  const addKL=useCallback(()=>setKL(p=>[...p,{id:stableId(),type:ROM_KL[0],l:"",b:"",v:String(innerWallN),h:"",etasje:"Kjeller",unit:ENHETER[0],x:50,y:50}]),[innerWallN]);
   const commitTBA=useCallback((id,type,l,b,v,h,etasje)=>setTBA(p=>p.map(r=>r.id===id?{...r,type,l,b,v,etasje:etasje||r.etasje||ETASJER[0],x:r.x??50,y:r.y??50}:r)),[]);
   const deleteTBA=useCallback(id=>setTBA(p=>p.filter(r=>r.id!==id)),[]);
-  const addTBA=useCallback(()=>setTBA(p=>[...p,{id:stableId(),type:ROM_TBA[0],l:"",b:"",v:"",etasje:ETASJER[0],x:50,y:50}]),[]);
-  const addBYA=useCallback(()=>setBya(p=>[...p,{id:stableId(),type:BYA_T[0],l:"",b:"",v:"",x:50,y:50}]),[]);
+  const addTBA=useCallback(()=>setTBA(p=>[...p,{id:stableId(),type:ROM_TBA[0],l:"",b:"",v:String(innerWallN),etasje:ETASJER[0],x:50,y:50}]),[innerWallN]);
+  const addBYA=useCallback(()=>setBya(p=>[...p,{id:stableId(),type:BYA_T[0],l:"",b:"",v:String(outerWallN),etasje:ETASJER[0],x:50,y:50}]),[outerWallN]);
   const go=useCallback(id=>{setTab(id);setMob(false);},[]);
 
   const updatePos = useCallback((id, x, y) => {
@@ -1101,12 +1207,12 @@ export default function App(){
 const renderPage=()=>{switch(tab){
 case"dash":return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
 case "sitemap": return <ErrorBoundary><PageSiteMap rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} bya={bya} parkering={parkering} updatePos={updatePos} tomte={tomte} isMobile={isMobile} /></ErrorBoundary>;
-    case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile}/>;
-    case"bya":return<PageBYA bya={bya} totBYA={totBYAbygg} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile}/>;
+    case"bra":return<PageBRA rI={rI} rB={rB} rE={rE} kl={kl} tba={tba} totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} totTBA={totTBA} commitRI={commitRI} commitRB={commitRB} commitRE={commitRE} commitKL={commitKL} commitTBA={commitTBA} deleteRI={deleteRI} deleteRB={deleteRB} deleteRE={deleteRE} deleteKL={deleteKL} deleteTBA={deleteTBA} addRI={addRI} addRB={addRB} addRE={addRE} addKL={addKL} addTBA={addTBA} onGo={go} isMobile={isMobile} yttervegg={yttervegg} setYttervegg={setYttervegg} innervegg={innervegg} setInnervegg={setInnervegg}/>;
+    case"bya":return<PageBYA bya={bya} totBYA={extraBYA} parkering={parkering} setParkering={setParkering} commitBYA={commitBYA} deleteBYA={deleteBYA} addBYA={addBYA} onGo={go} isMobile={isMobile} yttervegg={yttervegg} setYttervegg={setYttervegg} innervegg={innervegg} setInnervegg={setInnervegg} byaByRooms={byaByRooms}/>;
     case"ugrad":return<ErrorBoundary><PageUgrad tomte={tomte} setTomte={setTomte} ugType={ugType} setUgType={setUgType} ugMan={ugMan} setUgMan={setUgMan} ugMaks={ugMaks} setUgMaks={setUgMaks} totBYA={totalBYA} totBRA={totBRA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} ugMaksN={ugMaksN} ugAreal={ugAreal} ugTomt={ugTomt} onGo={go} isMobile={isMobile} totBRAe={totBRAe} totKL={totKL} totBRAi={totBRAi} bodInput={bodInput} setBodInput={setBodInput}/></ErrorBoundary>;
     case"klima":return<PageKlima totBTA={totBTA} isMobile={isMobile} klimaType={klimaType} setKlimaType={setKlimaType}/>;
     case"regler":return<PageRegler/>;
-    case"rapport":return<PageRapport totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} klRows={kl} totTBA={totTBA} tbaRows={tba} totBYA={totBYAbygg} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} tomteAreal={tomte} klimaType={klimaType} isMobile={isMobile}/>;
+    case"rapport":return<PageRapport totBRA={totBRA} totBTA={totBTA} totKVA={totKVA} totBRAi={totBRAi} totBRAb={totBRAb} totBRAe={totBRAe} totKL={totKL} klRows={kl} totTBA={totTBA} tbaRows={tba} totBYA={extraBYA} parkBYA={parkBYA} totalBYA={totalBYA} ugrad={ugrad} ugOk={ugOk} ugMaksN={ugMaksN} ugCol={ugCol} rI={rI} rB={rB} rE={rE} byaRows={bya} parkering={parkering} tomteAreal={tomte} klimaType={klimaType} isMobile={isMobile} yttervegg={yttervegg} innervegg={innervegg} byaByRooms={byaByRooms}/>;
     default:return<PageDash totBRA={totBRA} totBTA={totBTA} totBYA={totalBYA} ugrad={ugrad} ugCol={ugCol} ugOk={ugOk} onGo={go}/>;
   }}
 
