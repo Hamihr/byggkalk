@@ -114,24 +114,57 @@ const roomNetto=(l,b)=>pf(l)*pf(b);
 const roomBrutto=(l,b,v)=>(pf(l)+pf(v)*2)*(pf(b)+pf(v)*2);
 const normWall=(v,d)=>{const n=pf(v);return n>0?n:d;};
 const isRoomMeasurable=row=>{if(!row)return false;const h=pf(row.h);const l=pf(row.l);const b=pf(row.b);const minDim=Math.min(l,b);return l>0&&b>0&&(h===0||h>=1.9)&&minDim>=0.6;};
-const roomInnerWallArea=row=>{
+const getWallSideData=(row)=>{
+  const walls=normalizeWalls(row);
+  const get=(idx)=>{
+    const wall=walls[idx]||{};
+    const thickness=resolveWallThickness(row, wall);
+    const enabled=idx<(Number(row?.wallCount)||4) && thickness>0;
+    return { ...wall, thickness, enabled };
+  };
+  return { north:get(0), east:get(1), south:get(2), west:get(3), walls };
+};
+const getWallSums=(row)=>{
+  const s=getWallSideData(row);
+  const outerNorth=s.north.type==="Yttervegg"?s.north.thickness:0;
+  const outerEast=s.east.type==="Yttervegg"?s.east.thickness:0;
+  const outerSouth=s.south.type==="Yttervegg"?s.south.thickness:0;
+  const outerWest=s.west.type==="Yttervegg"?s.west.thickness:0;
+  return {
+    outer:{north:outerNorth,east:outerEast,south:outerSouth,west:outerWest,total:outerNorth+outerEast+outerSouth+outerWest},
+    all:{north:s.north.thickness,east:s.east.thickness,south:s.south.thickness,west:s.west.thickness,total:s.north.thickness+s.east.thickness+s.south.thickness+s.west.thickness},
+    raw:s,
+  };
+};
+const roomBraNet=(row)=>{
+  if(!isRoomMeasurable(row)) return 0;
   const l=pf(row?.l), b=pf(row?.b);
-  return normalizeWalls(row).reduce((sum, wall, idx)=>{
-    if(wall.type!=="Innervegg") return sum;
-    const t=resolveWallThickness(row, wall);
-    if(t<=0) return sum;
-    const run=(idx===0||idx===2||idx===4||idx===6)?l:b;
-    return sum + (run*t*0.5);
-  },0);
+  const sums=getWallSums(row).outer;
+  const innerL=Math.max(0, l - sums.west - sums.east);
+  const innerB=Math.max(0, b - sums.north - sums.south);
+  return innerL*innerB;
 };
-const roomOuterWallMax=row=>{
-  const top=resolveWallThickness(row, normalizeWalls(row)[0]||{});
-  const right=resolveWallThickness(row, normalizeWalls(row)[1]||{});
-  const bottom=resolveWallThickness(row, normalizeWalls(row)[2]||{});
-  const left=resolveWallThickness(row, normalizeWalls(row)[3]||{});
-  return Math.max(top,right,bottom,left,0);
+const roomWallArea=(row)=>{
+  const l=pf(row?.l), b=pf(row?.b);
+  const sums=getWallSums(row).all;
+  if(l<=0||b<=0) return 0;
+  const grossL=l + sums.west + sums.east;
+  const grossB=b + sums.north + sums.south;
+  return Math.max(0, grossL * grossB - l * b);
 };
-const roomBruttoNS=(row)=>roomNetto(row?.l,row?.b)+roomInnerWallArea(row)+(pf(row?.l)+pf(row?.b))*roomOuterWallMax(row)*2;
+const roomGrossArea=(row)=>{
+  const l=pf(row?.l), b=pf(row?.b);
+  if(l<=0||b<=0) return 0;
+  const sums=getWallSums(row).all;
+  return Math.max(0, (l + sums.west + sums.east) * (b + sums.north + sums.south));
+};
+const roomBruttoNS=(row)=>isRoomMeasurable(row)?roomGrossArea(row):0;
+const roomByaFootprint=(row)=>{
+  const l=pf(row?.l), b=pf(row?.b);
+  if(l<=0||b<=0) return 0;
+  const sums=getWallSums(row).all;
+  return Math.max(0, (l + sums.west + sums.east) * (b + sums.north + sums.south));
+};
 const byaBYA=(l,b,v,type)=>{
   const netto=roomNetto(l,b);
   const proj=pf(v);
@@ -198,34 +231,23 @@ function braRectForRoom(room, peers){
   return {x:rect.x-exps[3],y:rect.y-exps[0],w:rect.w+exps[1]+exps[3],h:rect.h+exps[0]+exps[2]};
 }
 function calcBraForRows(rows){
-  const measurable=(rows||[]).filter(isRoomMeasurable);
-  if(!measurable.length) return 0;
-  const rects=measurable.map(r=>braRectForRoom(r, measurable.filter(o=>o.id!==r.id)));
-  return unionAreaOfRects(rects);
+  return (rows||[]).reduce((sum,row)=>sum+roomBraNet(row),0);
 }
 function byaRectsForRoom(room){
   const rect={x:(Number(room.x)||0)/PL_SCALE,y:(Number(room.y)||0)/PL_SCALE,w:pf(room.l),h:pf(room.b)};
   if(rect.w<=0||rect.h<=0||String(room.etasje||ETASJER[0])!==ETASJER[0]) return [];
-  const walls=normalizeWalls(room);
-  const rects=[rect];
-  [0,1,2,3].forEach(idx=>{
-    const wall=walls[idx]||{};
-    const t=resolveWallThickness(room, wall);
-    if(wall.type!=="Yttervegg"||t<=0) return;
-    if(idx===0) rects.push({x:rect.x,y:rect.y-t,w:rect.w,h:t});
-    if(idx===1) rects.push({x:rect.x+rect.w,y:rect.y,w:t,h:rect.h});
-    if(idx===2) rects.push({x:rect.x,y:rect.y+rect.h,w:rect.w,h:t});
-    if(idx===3) rects.push({x:rect.x-t,y:rect.y,w:t,h:rect.h});
-  });
+  const sums=getWallSums(room).all;
+  const footprint={x:rect.x-sums.west,y:rect.y-sums.north,w:rect.w+sums.west+sums.east,h:rect.h+sums.north+sums.south};
+  const rects=[footprint];
   const overhangDepth=pf(room.overhangDepth||room.v);
   const overhangLength=pf(room.overhangLength||room.l);
-  if(overhangDepth>1&&overhangLength>0) rects.push({x:rect.x,y:rect.y-overhangDepth,w:Math.min(overhangLength,rect.w),h:overhangDepth});
+  if(overhangDepth>1&&overhangLength>0) rects.push({x:footprint.x,y:footprint.y-overhangDepth,w:Math.min(overhangLength,footprint.w),h:overhangDepth});
   return rects;
 }
 function calcByaFromRooms(rows){
   const enclosed=(rows||[]).filter(r=>pf(r.l)>0&&pf(r.b)>0&&String(r.etasje||ETASJER[0])===ETASJER[0]);
   if(!enclosed.length) return 0;
-  return unionAreaOfRects(enclosed.flatMap(r=>byaRectsForRoom(r)));
+  return enclosed.reduce((sum,r)=>sum+roomByaFootprint(r),0);
 }
 
 const meterToMm=value=>`${Math.round(pf(value)*1000)} mm`;
@@ -249,7 +271,7 @@ return out;
 
 function collectFloorRooms(floorKey,rI,rB,rE,klRows,tbaRows,bya,parkering){
 const out=[];
-const add=(r,cat,options={})=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;const etasje=(r.etasje||ETASJER[0]);if(etasje!==floorKey)return;out.push({...ensureRoomWalls(r),id:r.id,cat,type:r.type||"",etasje,x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:!!options.isBYA,isParking:!!options.isParking});};
+const add=(r,cat,options={})=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;const etasje=(r.etasje||ETASJER[0]);if(etasje!==floorKey)return;out.push({...ensureRoomWalls(r),id:r.id,cat,type:r.type||"",etasje,x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:options.isBYA?roomByaFootprint(r):(cat==="tba"?roomNetto(l,b):roomBraNet(r)),isBYA:!!options.isBYA,isParking:!!options.isParking});};
 (rI||[]).forEach(r=>add(r,"i"));
 (rB||[]).forEach(r=>add(r,"b"));
 (rE||[]).forEach(r=>add(r,"e"));
@@ -267,7 +289,7 @@ function floorsWithRoomData(rI,rB,rE,klRows,tbaRows,bya,parkering){return ETASJE
 function floorBBox(rooms,padding=16){if(!rooms.length)return null;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;rooms.forEach(r=>{minX=Math.min(minX,r.x);minY=Math.min(minY,r.y);maxX=Math.max(maxX,r.x+r.w);maxY=Math.max(maxY,r.y+r.h);});return{minX:minX-padding,minY:minY-padding,maxX:maxX+padding,maxY:maxY+padding,w:(maxX-minX)+2*padding,h:(maxY-minY)+2*padding,cx:minX,cy:minY,innerW:maxX-minX,innerH:maxY-minY};}
 function aggregateBraRowsByUnit(rI,rB,rE,klRows){
 const rows=[];
-const push=(r,src)=>{if(!r)return;const n=roomNetto(r.l,r.b);if(n<=0&&pf(r.l)<=0)return;rows.push({...r,src, n: n,normalizedUnit:normalizeUnit(r.unit)});};
+const push=(r,src)=>{if(!r)return;const n=roomBraNet(r);if(n<=0&&pf(r.l)<=0)return;rows.push({...r,src, n,normalizedUnit:normalizeUnit(r.unit)});};
 (rI||[]).forEach(r=>push(r,"BRA-i"));
 (rB||[]).forEach(r=>push(r,"BRA-b"));
 (rE||[]).forEach(r=>push(r,"BRA-e"));
@@ -474,11 +496,11 @@ const RoomRowMobile=memo(function RoomRowMobile({row,types,col,onCommit,onDelete
       <div style={{display:"grid",gridTemplateColumns:showHeight?"1fr 1fr 1fr 1fr":"1fr 1fr 1fr",gap:8,marginBottom:8}}>
         <div><div style={{fontSize:10,color:T.textMuted,marginBottom:3,fontWeight:600,letterSpacing:".04em",textTransform:"uppercase"}}>L (m)</div><input type="text" inputMode="decimal" value={lt} onChange={e=>setLt(e.target.value)} onBlur={()=>emit()} placeholder="0.00" style={iStyle}/></div>
         <div><div style={{fontSize:10,color:T.textMuted,marginBottom:3,fontWeight:600,letterSpacing:".04em",textTransform:"uppercase"}}>B (m)</div><input type="text" inputMode="decimal" value={bt} onChange={e=>setBt(e.target.value)} onBlur={()=>emit()} placeholder="0.00" style={iStyle}/></div>
-        <div><div style={{fontSize:10,color:T.textMuted,marginBottom:3,fontWeight:600,letterSpacing:".04em",textTransform:"uppercase"}}>Standard</div><input type="text" inputMode="decimal" value={vt} onChange={e=>setVt(e.target.value)} onBlur={()=>emit()} placeholder="0.20" style={iStyle}/></div>
+        <div><div style={{fontSize:10,color:T.textMuted,marginBottom:3,fontWeight:600,letterSpacing:".04em",textTransform:"uppercase"}}>Referanse</div><input type="text" inputMode="decimal" value={vt} onChange={e=>setVt(e.target.value)} onBlur={()=>emit()} placeholder="0.20" style={iStyle}/></div>
         {showHeight&&<div><div style={{fontSize:10,color:(hWarn24||hWarn22)?T.amber:hLow?T.red:T.textMuted,marginBottom:3,fontWeight:600,letterSpacing:".04em",textTransform:"uppercase"}}>H (m)</div><input type="text" inputMode="decimal" value={ht} onChange={e=>setHt(e.target.value)} onBlur={()=>emit()} placeholder="2.4" style={{...iStyle,borderColor:(hWarn24||hWarn22)?T.amber:hLow?T.red:T.border}}/></div>}
       </div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-        <span style={{fontSize:12,color:T.textSecondary,fontFamily:T.font}}>Netto: <b style={{color:netto>0?col:T.textFaint}}>{netto?netto.toFixed(2):"--"} m{"²"}</b></span>
+        <span style={{fontSize:12,color:T.textSecondary,fontFamily:T.font}}>Netto: <b style={{color:roomBraNet({...row,l:lt,b:bt,h:ht,wallCount,walls})>0?col:T.textFaint}}>{roomBraNet({...row,l:lt,b:bt,h:ht,wallCount,walls})?roomBraNet({...row,l:lt,b:bt,h:ht,wallCount,walls}).toFixed(2):"--"} m{"²"}</b></span>
         {hWarn24&&<span style={{fontSize:11,color:T.amber,fontWeight:600}}>TEK17: Min 2,4 m</span>}
         {hWarn22&&<span style={{fontSize:11,color:T.amber,fontWeight:600}}>TEK17: Min 2,2 m</span>}
         {hLow&&<span style={{fontSize:11,color:T.red,fontWeight:600}}>Ikke måleverdig</span>}
@@ -844,7 +866,7 @@ const PageDash=memo(function PageDash({totBRA,totBTA,totBYA,ugrad,ugCol,ugOk,onG
 
 const PageBRA=memo(function PageBRA({rI,rB,rE,kl,tba,totBRA,totBTA,totKVA,totBRAi,totBRAb,totBRAe,totKL,totTBA,commitRI,commitRB,commitRE,commitKL,commitTBA,deleteRI,deleteRB,deleteRE,deleteKL,deleteTBA,addRI,addRB,addRE,addKL,addTBA,onGo,isMobile,yttervegg,setYttervegg,innervegg,setInnervegg}){
   const hWarns=rI.filter(r=>{const hv=pf(r.h);return hv>0&&((VARIG_OPPHOLD.includes(r.type)&&hv<2.4)||(IKKE_VARIG.includes(r.type)&&hv<2.2)||hv<1.9);}).length;
-  const floorSums=useMemo(()=>{const s={};ETASJER.forEach(e=>{const sum=rI.filter(r=>(r.etasje||ETASJER[0])===e).reduce((a,r)=>a+roomNetto(r.l,r.b),0);if(sum>0)s[e]=sum;});return s;},[rI]);
+  const floorSums=useMemo(()=>{const s={};ETASJER.forEach(e=>{const sum=rI.filter(r=>(r.etasje||ETASJER[0])===e).reduce((a,r)=>a+roomBraNet(r),0);if(sum>0)s[e]=sum;});return s;},[rI]);
   const hasFloors=Object.keys(floorSums).length>1;
 
   return(<div>
@@ -1162,15 +1184,15 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
   const hasData=totBRA>0||totalBYA>0;
   const klimaValg=BYGG_TYPER.find(b=>b.id===klimaType)||BYGG_TYPER[0];
   const allRows=useMemo(()=>[
-    ...rI.map(r=>({...ensureRoomWalls(r), kategori:"BRA-i", bra:isRoomMeasurable(r)?roomNetto(r.l,r.b):0 })),
-    ...rB.map(r=>({...ensureRoomWalls(r), kategori:"BRA-b", bra:isRoomMeasurable(r)?roomNetto(r.l,r.b):0 })),
-    ...rE.map(r=>({...ensureRoomWalls(r), kategori:"BRA-e", bra:isRoomMeasurable(r)?roomNetto(r.l,r.b):0 })),
-    ...klRows.map(r=>({...ensureRoomWalls(r), kategori:"Kjeller/Loft", bra:isRoomMeasurable(r)?roomNetto(r.l,r.b):0 })),
-    ...tbaRows.map(r=>({...ensureRoomWalls(r), kategori:"TBA", bra:roomNetto(r.l,r.b) })),
+    ...rI.map(r=>({...ensureRoomWalls(r), kategori:"BRA-i", bra:roomBraNet(r), bta:roomGrossArea(r) })),
+    ...rB.map(r=>({...ensureRoomWalls(r), kategori:"BRA-b", bra:roomBraNet(r), bta:roomGrossArea(r) })),
+    ...rE.map(r=>({...ensureRoomWalls(r), kategori:"BRA-e", bra:roomBraNet(r), bta:roomGrossArea(r) })),
+    ...klRows.map(r=>({...ensureRoomWalls(r), kategori:"Kjeller/Loft", bra:roomBraNet(r), bta:roomGrossArea(r) })),
+    ...tbaRows.map(r=>({...ensureRoomWalls(r), kategori:"TBA", bra:roomNetto(r.l,r.b), bta:roomGrossArea(r) })),
   ].filter(r=>pf(r.l)>0&&pf(r.b)>0), [rI,rB,rE,klRows,tbaRows]);
   const byaRowsReport=useMemo(()=>[
-    ...[...rI,...rB,...rE,...klRows].filter(r=>(r.etasje||ETASJER[0])===ETASJER[0]&&pf(r.l)>0&&pf(r.b)>0).map(r=>({...ensureRoomWalls(r), kategori:"Romfotavtrykk", bya:0})),
-    ...byaRows.filter(r=>pf(r.l)>0&&pf(r.b)>0).map(r=>({...ensureRoomWalls(r), kategori:r.type||"BYA-tiltak", bya:byaBYA(r.l,r.b,yttervegg,r.type).bya })),
+    ...[...rI,...rB,...rE,...klRows].filter(r=>(r.etasje||ETASJER[0])===ETASJER[0]&&pf(r.l)>0&&pf(r.b)>0).map(r=>({...ensureRoomWalls(r), kategori:"Romfotavtrykk", bya:roomByaFootprint(r)})),
+    ...byaRows.filter(r=>pf(r.l)>0&&pf(r.b)>0).map(r=>({...ensureRoomWalls(r), kategori:r.type||"BYA-tiltak", bya:byaBYA(r.l,r.b,r.v,r.type).bya })),
   ], [rI,rB,rE,klRows,byaRows,yttervegg]);
 
   const reportFloors=useMemo(()=>floorsWithRoomData(rI,rB,rE,klRows,tbaRows,byaRows,parkering),[rI,rB,rE,klRows,tbaRows,byaRows,parkering]);
@@ -1190,13 +1212,14 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
     takhoyde:pf(r.h)>0?pf(r.h).toFixed(2):"—",
     vegger:wallSummary(r, yttervegg, innervegg),
     areal:r.bra.toFixed(2),
+    bta:(r.bta||0).toFixed(2),
   }));
   const compactByaRows = byaRowsReport.map(r=>({
     kategori:r.kategori,
     rom:r.type,
     etasje:r.etasje||"1. etasje",
     vegger:outerWallSummary(r, yttervegg, innervegg),
-    areal:(r.kategori==="Romfotavtrykk" ? "Se samlet BYA" : (r.bya||0).toFixed(2)),
+    areal:(r.bya||0).toFixed(2),
   }));
 
   const drawTable = (doc, title, columns, rows, startY) => {
@@ -1270,7 +1293,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       doc.setFontSize(14); doc.text(`${totBRA.toFixed(2)} m²`, 15, 41); doc.text(`${totalBYA.toFixed(2)} m²`, 77, 41); doc.text(`${totBTA.toFixed(2)} m²`, 139, 41);
       doc.setFont("helvetica","normal"); doc.setFontSize(8);
       doc.text(`U-grad: ${ugrad!==null?ugrad.toFixed(1)+"%":"--"} · 1. etasje BYA: ${byaByRooms.toFixed(2)} m² · Separate BYA: ${totBYA.toFixed(2)} m² · Parkering: ${parkBYA.toFixed(2)} m²`, 12, 51);
-      doc.text("Manuell veggstyring per rom · BRA under 1,90 m eller minste bredde under 0,60 m = 0 m²", 12, 56);
+      doc.text("Manuell veggstyring per rom · BRA trekker fra yttervegger · BTA/BYA inkluderer veggtykkelser", 12, 56);
 
       let y = 61;
       y = drawTable(doc, "Romoversikt", [
@@ -1341,7 +1364,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
     }finally{
       setGenerating(false);
     }
-  },[hasData,compactBraRows,compactByaRows,prosjekt,datoStr,adresse,tiltakshaver,totBRA,totalBYA,totBTA,ugrad,byaByRooms,totBYA,parkBYA,yttervegg,innervegg,today]);
+  },[hasData,compactBraRows,compactByaRows,prosjekt,datoStr,adresse,tiltakshaver,totBRA,totalBYA,totBTA,ugrad,byaByRooms,totBYA,parkBYA,today]);
 
   return(<div>
     <div style={{marginBottom:20}}><div style={{fontSize:22,fontWeight:800,color:T.text,letterSpacing:"-0.4px",marginBottom:2,fontFamily:T.font}}>Rapport</div><div style={{fontSize:13,color:T.textSecondary}}>Kompakt PDF-rapport med tabeller og visuell plantegning.</div></div>
@@ -1541,22 +1564,20 @@ export default function App(){
   },[projects.length,activeId,switchProject]);
 
   const isMV=isRoomMeasurable;
-  const innerWallN=0;
-  const outerWallN=0;
   const totBRAi=calcBraForRows(rI);const totBRAb=calcBraForRows(rB);const totBRAe=calcBraForRows(rE);
   const totKL=calcBraForRows(kl);
   const totBRA=totBRAi+totBRAb+totBRAe+totKL;
   const totTBA=tba.reduce((s,r)=>s+roomNetto(r.l,r.b),0);
   const firstFloorRooms=[...rI,...rB,...rE,...kl].filter(r=>(r.etasje||ETASJER[0])===ETASJER[0]);
   const byaByRooms=calcByaFromRooms(firstFloorRooms);
-  const extraBYA=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,outerWallN,r.type).bya,0);
+  const extraBYA=bya.reduce((s,r)=>s+byaBYA(r.l,r.b,r.v,r.type).bya,0);
   const totBYAbygg=extraBYA+byaByRooms;
   const parkBYA = (pf(parkering.std) * PARK_M2) + (pf(parkering.hc) * PARK_HC_M2) + (pf(parkering.sykkel) * PARK_SYKKEL_M2);
   const totalBYA=totBYAbygg+parkBYA;
-  const totBTAi=rI.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
-  const totBTAb=rB.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
-  const totBTAe=rE.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
-  const totBTAkl=kl.reduce((s,r)=>s+(isMV(r)?roomBrutto(r.l,r.b,innerWallN):0),0);
+  const totBTAi=rI.reduce((s,r)=>s+(isMV(r)?roomGrossArea(r):0),0);
+  const totBTAb=rB.reduce((s,r)=>s+(isMV(r)?roomGrossArea(r):0),0);
+  const totBTAe=rE.reduce((s,r)=>s+(isMV(r)?roomGrossArea(r):0),0);
+  const totBTAkl=kl.reduce((s,r)=>s+(isMV(r)?roomGrossArea(r):0),0);
   const totBTA=totBTAi+totBTAb+totBTAe+totBTAkl;const totKVA=totBTA-totBRA;
   const ugAreal=(ugType==="bya"||ugType==="pctbya")?totalBYA:(ugType==="bra"||ugType==="pctbra")?totBRA:pf(ugMan);const ugTomt=pf(tomte);
   const ugrad=ugTomt>0?(ugAreal/ugTomt)*100:null;const ugMaksN=pf(ugMaks);
@@ -1569,16 +1590,16 @@ export default function App(){
   const commitBYA=useCallback((id,type,l,b,v)=>setBya(p=>p.map(r=>r.id===id?{...r,type,l,b,v}:r)),[]);
   const deleteRI=useCallback(id=>setRI(p=>p.filter(r=>r.id!==id)),[]);const deleteRB=useCallback(id=>setRB(p=>p.filter(r=>r.id!==id)),[]);
   const deleteRE=useCallback(id=>setRE(p=>p.filter(r=>r.id!==id)),[]);const deleteBYA=useCallback(id=>setBya(p=>p.filter(r=>r.id!==id)),[]);
-  const addRI=useCallback(()=>setRI(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_I[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[innerWallN]);
-  const addRB=useCallback(()=>setRB(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_B[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[innerWallN]);
-  const addRE=useCallback(()=>setRE(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_E[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[innerWallN]);
+  const addRI=useCallback(()=>setRI(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_I[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[]);
+  const addRB=useCallback(()=>setRB(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_B[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[]);
+  const addRE=useCallback(()=>setRE(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_E[0],l:"",b:"",v:"",h:"",etasje:ETASJER[0],unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[]);
   const commitKL=useCallback((id,type,l,b,v,h,etasje,unit,extra={})=>setKL(p=>p.map(r=>r.id===id?ensureRoomWalls({...r,type,l,b,v,h:h??r.h??"",etasje:etasje||r.etasje||"Kjeller",unit:unit||r.unit||ENHETER[0],wallCount:extra.wallCount ?? r.wallCount,walls:extra.walls ?? r.walls}):r)),[]);
   const deleteKL=useCallback(id=>setKL(p=>p.filter(r=>r.id!==id)),[]);
-  const addKL=useCallback(()=>setKL(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_KL[0],l:"",b:"",v:"",h:"",etasje:"Kjeller",unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[innerWallN]);
+  const addKL=useCallback(()=>setKL(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_KL[0],l:"",b:"",v:"",h:"",etasje:"Kjeller",unit:ENHETER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[]);
   const commitTBA=useCallback((id,type,l,b,v,h,etasje,unit,extra={})=>setTBA(p=>p.map(r=>r.id===id?ensureRoomWalls({...r,type,l,b,v,etasje:etasje||r.etasje||ETASJER[0],x:r.x??50,y:r.y??50,wallCount:extra.wallCount ?? r.wallCount,walls:extra.walls ?? r.walls}):r)),[]);
   const deleteTBA=useCallback(id=>setTBA(p=>p.filter(r=>r.id!==id)),[]);
-  const addTBA=useCallback(()=>setTBA(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_TBA[0],l:"",b:"",v:"",etasje:ETASJER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[innerWallN]);
-  const addBYA=useCallback(()=>setBya(p=>[...p,ensureRoomWalls({id:stableId(),type:BYA_T[0],l:"",b:"",v:"",etasje:ETASJER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4).map((w,i)=>i<4?{...w,type:"Yttervegg"}:w)})]),[outerWallN]);
+  const addTBA=useCallback(()=>setTBA(p=>[...p,ensureRoomWalls({id:stableId(),type:ROM_TBA[0],l:"",b:"",v:"",etasje:ETASJER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4)})]),[]);
+  const addBYA=useCallback(()=>setBya(p=>[...p,ensureRoomWalls({id:stableId(),type:BYA_T[0],l:"",b:"",v:"",etasje:ETASJER[0],x:50,y:50,wallCount:4,walls:buildDefaultWalls(4).map((w,i)=>i<4?{...w,type:"Yttervegg"}:w)})]),[]);
   const go=useCallback(id=>{setTab(id);setMob(false);},[]);
 
   const updatePos = useCallback((id, x, y) => {
