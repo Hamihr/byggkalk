@@ -19,13 +19,14 @@ const PARK_HC_M2 = 27;
 const PARK_SYKKEL_M2 = 2;
 const DEFAULT_OUTER_WALL = 0.25;
 const DEFAULT_INNER_WALL = 0.10;
+const ROOM_MAX_WALLS = 6;
 
 const WALL_TYPES = ["Yttervegg","Innervegg"];
-const WALL_NAMES = ["Nord","Øst","Sør","Vest","Vegg 5","Vegg 6","Vegg 7","Vegg 8"];
+const WALL_NAMES = ["Nord","Øst","Sør","Vest","Vegg 5","Vegg 6"];
 
 const getWallName = (idx) => WALL_NAMES[idx] || `Vegg ${idx + 1}`;
 function buildDefaultWalls(count=4){
-  return Array.from({length:Math.max(1, Math.min(8, Number(count)||4))}, (_,idx)=>({
+  return Array.from({length:Math.max(1, Math.min(ROOM_MAX_WALLS, Number(count)||4))}, (_,idx)=>({
     id:`w${idx+1}`,
     label:getWallName(idx),
     type:"Innervegg",
@@ -33,7 +34,7 @@ function buildDefaultWalls(count=4){
   }));
 }
 function normalizeWalls(row){
-  const wallCount=Math.max(1, Math.min(8, Number(row?.wallCount)||4));
+  const wallCount=Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row?.wallCount)||4));
   const source=Array.isArray(row?.walls)?row.walls:[];
   return Array.from({length:wallCount}, (_,idx)=>{
     const prev=source[idx]||{};
@@ -54,7 +55,7 @@ function resolveWallThickness(row, wall, globalOuter=DEFAULT_OUTER_WALL, globalI
 }
 function ensureRoomWalls(row, globalOuter=DEFAULT_OUTER_WALL, globalInner=DEFAULT_INNER_WALL){
   if(!row) return row;
-  const wallCount=Math.max(1, Math.min(8, Number(row.wallCount)||4));
+  const wallCount=Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row.wallCount)||4));
   const walls=normalizeWalls(row).map(w=>({...w, thickness:w.thickness ?? ""}));
   const next={...row, wallCount, walls};
   if(next.v==null || next.v===""){
@@ -64,7 +65,7 @@ function ensureRoomWalls(row, globalOuter=DEFAULT_OUTER_WALL, globalInner=DEFAUL
   return next;
 }
 function resizeWalls(row, nextCount){
-  const count=Math.max(1, Math.min(8, Number(nextCount)||4));
+  const count=Math.max(1, Math.min(ROOM_MAX_WALLS, Number(nextCount)||4));
   const current=normalizeWalls(row);
   return Array.from({length:count}, (_,idx)=>({
     ...(current[idx] || {id:`w${idx+1}`, type:"Innervegg", thickness:""}),
@@ -172,38 +173,81 @@ function unionAreaOfRects(rects){
   }
   return area;
 }
-function calcBraForRows(rows, innerWall){
+function calcBraForRows(rows){
   const measurable=(rows||[]).filter(isRoomMeasurable);
   if(!measurable.length) return 0;
-  const rects=measurable.map(r=>expandedRectForRoom(r, measurable.filter(o=>o.id!==r.id), innerWall, 0, false));
+  const rects=measurable.map(r=>({x:(Number(r.x)||0)/PL_SCALE,y:(Number(r.y)||0)/PL_SCALE,w:pf(r.l),h:pf(r.b)}));
   return unionAreaOfRects(rects);
 }
 
-function expandedRectForBya(room, peers, innerWall, outerWall){
+function getWallFootprintRect(room, wall, wallIndex, globalOuter, globalInner){
+  if(!room || !wall || wall.type!=="Yttervegg") return null;
   const rect={x:(Number(room.x)||0)/PL_SCALE,y:(Number(room.y)||0)/PL_SCALE,w:pf(room.l),h:pf(room.b)};
-  const walls=normalizeWalls(room);
-  const sideOuter=[0,1,2,3].map(idx=>{
-    const wall=walls[idx] || {type:"Innervegg", thickness:""};
-    return wall.type==="Yttervegg" ? resolveWallThickness(room, wall, outerWall, innerWall) : 0;
-  });
-  let [top,right,bottom,left]=sideOuter;
-  (peers||[]).forEach(other=>{
-    if(!other||other.id===room.id) return;
-    const c=edgeContacts(room,other);
-    if(c.left) left=Math.max(left, innerWall/2);
-    if(c.right) right=Math.max(right, innerWall/2);
-    if(c.top) top=Math.max(top, innerWall/2);
-    if(c.bottom) bottom=Math.max(bottom, innerWall/2);
-  });
-  return {x:rect.x-left,y:rect.y-top,w:rect.w+left+right,h:rect.h+top+bottom};
+  const thickness=resolveWallThickness(room, wall, globalOuter, globalInner);
+  if(thickness<=0) return null;
+  if(wallIndex===0) return {x:rect.x,y:rect.y-thickness,w:rect.w,h:thickness};
+  if(wallIndex===1) return {x:rect.x+rect.w,y:rect.y,w:thickness,h:rect.h};
+  if(wallIndex===2) return {x:rect.x,y:rect.y+rect.h,w:rect.w,h:thickness};
+  if(wallIndex===3) return {x:rect.x-thickness,y:rect.y,w:thickness,h:rect.h};
+  return null;
 }
 function calcByaFromRooms(rows, innerWall, outerWall){
   const enclosed=(rows||[]).filter(r=>pf(r.l)>0&&pf(r.b)>0&&String(r.etasje||ETASJER[0])===ETASJER[0]);
   if(!enclosed.length) return 0;
-  const rects=enclosed.map(r=>expandedRectForBya(r, enclosed.filter(o=>o.id!==r.id), innerWall, outerWall));
-  return unionAreaOfRects(rects);
+  const nettoRects=enclosed.map(r=>({x:(Number(r.x)||0)/PL_SCALE,y:(Number(r.y)||0)/PL_SCALE,w:pf(r.l),h:pf(r.b)}));
+  const wallRects=[];
+  enclosed.forEach(r=>{
+    normalizeWalls(r).forEach((wall,idx)=>{
+      const wr=getWallFootprintRect(r, wall, idx, outerWall, innerWall);
+      if(wr) wallRects.push(wr);
+    });
+  });
+  return unionAreaOfRects([...nettoRects,...wallRects]);
 }
 
+function getPlanWallSegments(room, palette){
+  const walls=normalizeWalls(room);
+  const count=Math.max(1, Math.min(ROOM_MAX_WALLS, Number(room?.wallCount)||walls.length||4));
+  const w=Number(room?.w)||0;
+  const h=Number(room?.h)||0;
+  const outerColor=palette?.borderColor || T.text;
+  const innerColor=palette?.textColor || T.textSecondary;
+  const thicknessPx=(wall)=>{
+    const m=resolveWallThickness(room, wall, DEFAULT_OUTER_WALL, DEFAULT_INNER_WALL);
+    return Math.max(2, Math.min(6, Math.round(m*PL_SCALE)));
+  };
+  const base=[
+    {x1:0,y1:0,x2:w,y2:0},
+    {x1:w,y1:0,x2:w,y2:h},
+    {x1:w,y1:h,x2:0,y2:h},
+    {x1:0,y1:h,x2:0,y2:0},
+    {x1:0,y1:0,x2:w,y2:h},
+    {x1:w,y1:0,x2:0,y2:h},
+  ];
+  return base.slice(0,count).map((seg,idx)=>{
+    const wall=walls[idx] || {type:"Innervegg",thickness:""};
+    const isOuter=wall.type==="Yttervegg";
+    return {...seg, color:isOuter?outerColor:innerColor, strokeWidth:thicknessPx(wall), dash:isOuter?undefined:"6 4"};
+  });
+}
+
+const RoomPlanBox = memo(function RoomPlanBox({ room, palette, state, isDragging, onPointerDown, compact=false }) {
+  const segs=getPlanWallSegments(room, palette);
+  const textBase=compact?8:9;
+  return (
+    <div onPointerDown={onPointerDown} style={{ position:"absolute", left:room.x, top:room.y, width:room.w, height:room.h, cursor:onPointerDown?(isDragging?"grabbing":"grab"):"default", userSelect:"none", zIndex:isDragging?100:1 }}>
+      <svg width={room.w} height={room.h} style={{ position:"absolute", inset:0, overflow:"visible" }}>
+        <rect x="0" y="0" width={room.w} height={room.h} rx="8" ry="8" fill={palette.fillColor} fillOpacity="0.72" stroke="none" />
+        {segs.map((seg,idx)=><line key={idx} x1={seg.x1} y1={seg.y1} x2={seg.x2} y2={seg.y2} stroke={seg.color} strokeWidth={seg.strokeWidth} strokeDasharray={seg.dash} strokeLinecap="round" />)}
+      </svg>
+      <div style={{position:"absolute", inset:0, display:"flex", flexDirection:"column", justifyContent:"center", alignItems:"center", textAlign:"center", padding:4, pointerEvents:"none"}}>
+        <div style={{ fontSize:textBase+1, lineHeight:1.1, fontWeight:"800", textTransform:"uppercase", fontFamily:"'Inter', sans-serif", color:palette.textColor, maxWidth:"100%", overflow:"hidden" }}>{(room.type||"Rom").replace(/ – flyttbar|- flyttbar/gi,"")}</div>
+        <div style={{ fontSize:textBase, fontWeight:"700", fontFamily:"'Inter', sans-serif", color:"#0f172a", marginTop:3 }}>{(Number(room.l)*Number(room.b)).toFixed(1).replace(".",",")} m²</div>
+        <div style={{ fontSize:Math.max(8,textBase-1), fontWeight:"700", fontFamily:"'Inter', sans-serif", marginTop:2, color:palette.borderColor }}>{state?.overlaps ? "Overlapper" : state?.touching ? `V:${room.wallCount||normalizeWalls(room).length}` : `${room.wallCount||normalizeWalls(room).length} vegger`}</div>
+      </div>
+    </div>
+  );
+});
 
 const meterToMm=value=>`${Math.round(pf(value)*1000)} mm`;
 const normalizeUnit=u=>{if(u==null||u==="")return ENHETER[0];const s=String(u).trim();if(s.toLowerCase()==="felles")return"Felles";if(ENHETER.includes(s))return s;return ENHETER[0];};
@@ -349,7 +393,7 @@ const iStyle={padding:"8px 12px",border:`1px solid ${T.border}`,borderRadius:T.r
 function useIsMobile(bp=768){const[m,s]=useState(typeof window!=="undefined"?window.innerWidth<bp:false);useEffect(()=>{const h=()=>s(window.innerWidth<bp);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[bp]);return m;}
 
 const WallEditorInline = memo(function WallEditorInline({ row, onChange, isMobile }) {
-  const wallCount=Math.max(1, Math.min(8, Number(row?.wallCount)||4));
+  const wallCount=Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row?.wallCount)||4));
   const walls=normalizeWalls(row);
   return (
     <div style={{padding:"8px 14px 10px",background:T.surfaceHigh,borderBottom:`1px solid ${T.borderLight}`}}>
@@ -362,7 +406,7 @@ const WallEditorInline = memo(function WallEditorInline({ row, onChange, isMobil
             onChange={e=>onChange({wallCount:Number(e.target.value),walls:resizeWalls(row, Number(e.target.value))})}
             style={{padding:"4px 8px",border:`1px solid ${T.border}`,borderRadius:T.radiusXs,fontSize:12,background:T.surface,color:T.text,fontFamily:T.font}}
           >
-            {[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}</option>)}
+            {[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n}</option>)}
           </select>
         </div>
       </div>
@@ -404,9 +448,9 @@ const WallEditorInline = memo(function WallEditorInline({ row, onChange, isMobil
 const RoomRowDesktop=memo(function RoomRowDesktop({row,types,col,onCommit,onDelete,canDelete,showHeight,showFloor,isMobile}){
   const { id, type, l, b, v, h, etasje, unit } = row;
   const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);const[un]=useState(unit||ENHETER[0]);
-  const[wallCount,setWallCount]=useState(Math.max(1, Math.min(8, Number(row.wallCount)||4)));
+  const[wallCount,setWallCount]=useState(Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row.wallCount)||4)));
   const[walls,setWalls]=useState(normalizeWalls(row));
-  useEffect(()=>{setLt(l);setBt(b);setVt(v);setHt(h||"");setTp(type);setEt(etasje||ETASJER[0]);setWallCount(Math.max(1, Math.min(8, Number(row.wallCount)||4)));setWalls(normalizeWalls(row));},[id,type,l,b,v,h,etasje,row.wallCount,JSON.stringify(row.walls||[])]);
+  useEffect(()=>{setLt(l);setBt(b);setVt(v);setHt(h||"");setTp(type);setEt(etasje||ETASJER[0]);setWallCount(Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row.wallCount)||4)));setWalls(normalizeWalls(row));},[id,type,l,b,v,h,etasje,row.wallCount,JSON.stringify(row.walls||[])]);
   const emit=(extra={})=>onCommit(id,tp,lt,bt,vt,ht,et,un,{wallCount,walls,...extra});
   const netto=roomNetto(lt,bt);const brutto=roomBrutto(lt,bt,vt);
   const hVal=pf(ht);const needsH24=showHeight&&VARIG_OPPHOLD.includes(tp);const needsH22=showHeight&&IKKE_VARIG.includes(tp);
@@ -435,9 +479,9 @@ const RoomRowDesktop=memo(function RoomRowDesktop({row,types,col,onCommit,onDele
 const RoomRowMobile=memo(function RoomRowMobile({row,types,col,onCommit,onDelete,canDelete,showHeight,showFloor,isMobile}){
   const { id, type, l, b, v, h, etasje, unit } = row;
   const[lt,setLt]=useState(l);const[bt,setBt]=useState(b);const[vt,setVt]=useState(v);const[ht,setHt]=useState(h||"");const[tp,setTp]=useState(type);const[et,setEt]=useState(etasje||ETASJER[0]);const[un]=useState(unit||ENHETER[0]);
-  const[wallCount,setWallCount]=useState(Math.max(1, Math.min(8, Number(row.wallCount)||4)));
+  const[wallCount,setWallCount]=useState(Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row.wallCount)||4)));
   const[walls,setWalls]=useState(normalizeWalls(row));
-  useEffect(()=>{setLt(l);setBt(b);setVt(v);setHt(h||"");setTp(type);setEt(etasje||ETASJER[0]);setWallCount(Math.max(1, Math.min(8, Number(row.wallCount)||4)));setWalls(normalizeWalls(row));},[id,type,l,b,v,h,etasje,row.wallCount,JSON.stringify(row.walls||[])]);
+  useEffect(()=>{setLt(l);setBt(b);setVt(v);setHt(h||"");setTp(type);setEt(etasje||ETASJER[0]);setWallCount(Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row.wallCount)||4)));setWalls(normalizeWalls(row));},[id,type,l,b,v,h,etasje,row.wallCount,JSON.stringify(row.walls||[])]);
   const emit=(extra={})=>onCommit(id,tp,lt,bt,vt,ht,et,un,{wallCount,walls,...extra});
   const netto=roomNetto(lt,bt);const hVal=pf(ht);
   const needsH24=showHeight&&VARIG_OPPHOLD.includes(tp);const needsH22=showHeight&&IKKE_VARIG.includes(tp);const hWarn24=needsH24&&hVal>0&&hVal<2.4;const hWarn22=needsH22&&hVal>0&&hVal<2.2;const hLow=showHeight&&hVal>0&&hVal<1.9;
@@ -999,21 +1043,17 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, kl, tba, bya, parker
     return (
       <div key={floorName} style={{ position: "relative", backgroundColor: "#fff", minHeight: maxY + 60, width: "100%", overflow: "hidden", border: "1px solid #d1d5db", borderRadius: 16, boxShadow: "0 4px 16px rgba(0,0,0,.06)" }}>
         <h1 style={{ position: "relative", fontFamily: "'Inter', sans-serif", fontSize: isMobile ? "18px" : "22px", fontWeight: "900", padding: isMobile ? "22px 18px 10px" : "24px 24px 12px", margin: 0, color: "#000", textTransform: "uppercase", letterSpacing: "1.5px", zIndex: 10 }}>{title}</h1>
-        <div style={{padding: isMobile ? "0 18px 18px" : "0 24px 20px", color: "#475569", fontSize: 12.5}}>Dra rom for å plassere dem. Snap til {GRID}×{GRID}-grid. Gul = sammenføyning. Rød = overlapper.</div>
+        <div style={{padding: isMobile ? "0 18px 18px" : "0 24px 20px", color: "#475569", fontSize: 12.5}}>Dra rom for å plassere dem. Snap til {GRID}×{GRID}-grid. Rom viser valgt antall vegger med 8–10 px tekst for å unngå overlapping.</div>
         <div style={{ overflow: "auto", padding: isMobile ? "0 12px 16px" : "0 24px 24px" }}>
           <div ref={el => { wrapRefs.current[floorName] = el; }} style={{ position: "relative", width: maxX, height: maxY, backgroundColor: "#fff", backgroundImage: "linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px)", backgroundSize: `${GRID}px ${GRID}px`, border: "1px solid #e5e7eb", borderRadius: 12 }}>
             {rooms.map((r) => {
               const state = getRoomState(floorName, r);
               const palette = roomPalette(r, state);
               return (
-                <div key={r.id} onPointerDown={(e) => handlePointerDown(e, floorName, r)} style={{ position: "absolute", left: r.x, top: r.y, cursor: dragging?.id === r.id ? "grabbing" : "grab", userSelect: "none", zIndex: dragging?.id === r.id ? 100 : 1 }}>
+                <div key={r.id} style={{ position: "absolute", left: r.x, top: r.y, zIndex: dragging?.id === r.id ? 100 : 1 }}>
                   <div style={{ position: "absolute", top: "-22px", left: 0, width: r.w, textAlign: "center", fontSize: "10px", fontWeight: "700", fontFamily: "monospace", color: palette.borderColor }}>{formatMm(r.l)}</div>
                   <div style={{ position: "absolute", right: "-58px", top: 0, height: r.h, display: "flex", alignItems: "center", width: "54px", fontSize: "10px", fontWeight: "700", fontFamily: "monospace", color: palette.borderColor }}><div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>{formatMm(r.b)}</div></div>
-                  <div style={{ width: r.w, height: r.h, border: `3px solid ${palette.borderColor}`, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", boxSizing: "border-box", backgroundColor: palette.fillColor, borderRadius: 8, transition: "border-color .12s, background-color .12s, box-shadow .12s", boxShadow: dragging?.id === r.id ? "0 8px 22px rgba(0,0,0,.12)" : "none", padding: 6 }}>
-                    <div style={{ fontSize: "11px", lineHeight: 1.15, fontWeight: "800", textTransform: "uppercase", fontFamily: "'Inter', sans-serif", textAlign: "center", padding: "0 4px", color: palette.textColor }}>{(r.type || "Rom").replace(/ – flyttbar|- flyttbar/gi, "")}</div>
-                    <div style={{ fontSize: "10px", fontWeight: "700", fontFamily: "'Inter', sans-serif", color: "#0f172a", marginTop: 4 }}>{(Number(r.l) * Number(r.b)).toFixed(1).replace(".", ",")} m²</div>
-                    <div style={{ fontSize: "9px", fontWeight: "700", fontFamily: "'Inter', sans-serif", marginTop: 3, color: palette.borderColor }}>{state.overlaps ? "Overlapper" : state.touching ? "Sammenføyd" : `${r.x}, ${r.y}`}</div>
-                  </div>
+                  <RoomPlanBox room={r} palette={palette} state={state} isDragging={dragging?.id === r.id} onPointerDown={(e) => handlePointerDown(e, floorName, r)} />
                 </div>
               );
             })}
@@ -1029,6 +1069,7 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, kl, tba, bya, parker
     </div>
   );
 });
+
 const PageUgrad=memo(function PageUgrad({tomte,setTomte,ugType,setUgType,ugMan,setUgMan,ugMaks,setUgMaks,totBYA,totBRA,ugrad,ugCol,ugOk,ugMaksN,ugAreal,ugTomt,onGo,isMobile,totBRAe,totKL,totBRAi,bodInput,setBodInput}){
   const pBYA=ugTomt>0?(totBYA/ugTomt)*100:0;
   const pBRA=ugTomt>0?(totBRA/ugTomt)*100:0;
@@ -1164,6 +1205,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
     kategori:r.kategori,
     rom:r.type,
     etasje:r.etasje||"—",
+    veggantall:String(r.wallCount || normalizeWalls(r).length || 4),
     takhoyde:pf(r.h)>0?pf(r.h).toFixed(2):"—",
     vegger:wallSummary(r, yttervegg, innervegg),
     areal:r.bra.toFixed(2),
@@ -1172,6 +1214,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
     kategori:r.kategori,
     rom:r.type,
     etasje:r.etasje||"1. etasje",
+    veggantall:String(r.wallCount || normalizeWalls(r).length || 4),
     vegger:outerWallSummary(r, yttervegg, innervegg),
     areal:(r.kategori==="Romfotavtrykk" ? "Se samlet BYA" : (r.bya||0).toFixed(2)),
   }));
@@ -1253,18 +1296,20 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
       y = drawTable(doc, "Romoversikt", [
         {label:"Kategori", key:"kategori", w:.12},
         {label:"Rom", key:"rom", w:.12},
-        {label:"Etasje", key:"etasje", w:.12},
+        {label:"Etasje", key:"etasje", w:.11},
+        {label:"Vegger", key:"veggantall", w:.08},
         {label:"Høyde", key:"takhoyde", w:.08},
-        {label:"Veggtyper / tykkelser", key:"vegger", w:.40},
-        {label:"Areal", key:"areal", w:.10},
+        {label:"Veggtyper / tykkelser", key:"vegger", w:.35},
+        {label:"BRA", key:"areal", w:.10},
       ], compactBraRows, y);
 
       y = drawTable(doc, "BYA-oversikt", [
         {label:"Kategori", key:"kategori", w:.16},
         {label:"Rom / tiltak", key:"rom", w:.18},
         {label:"Etasje", key:"etasje", w:.12},
-        {label:"Yttervegger", key:"vegger", w:.40},
-        {label:"Areal", key:"areal", w:.10},
+        {label:"Vegger", key:"veggantall", w:.08},
+        {label:"Yttervegger", key:"vegger", w:.34},
+        {label:"BYA", key:"areal", w:.10},
       ], compactByaRows, y);
 
       if(planCaptureRef.current){
@@ -1340,18 +1385,18 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
 
         <div style={{padding:16,border:`1px solid ${T.border}`,borderRadius:T.radius,marginBottom:16}}>
           <div style={{fontSize:14,fontWeight:700,color:T.text,marginBottom:10}}>Romoversikt</div>
-          <div style={{display:"grid",gridTemplateColumns:"1.1fr 1fr .9fr .6fr 2.4fr .7fr",gap:8,fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700,paddingBottom:8,borderBottom:`1px solid ${T.border}`}}>
-            <div>Kategori</div><div>Rom</div><div>Etasje</div><div>H</div><div>Veggtyper / tykkelser</div><div style={{textAlign:"right"}}>Areal</div>
+          <div style={{display:"grid",gridTemplateColumns:"1.05fr .95fr .85fr .45fr .5fr 2.2fr .6fr",gap:8,fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700,paddingBottom:8,borderBottom:`1px solid ${T.border}`}}>
+            <div>Kategori</div><div>Rom</div><div>Etasje</div><div>V</div><div>H</div><div>Veggtyper / tykkelser</div><div style={{textAlign:"right"}}>BRA</div>
           </div>
-          {compactBraRows.map((r,idx)=><div key={idx} style={{display:"grid",gridTemplateColumns:"1.1fr 1fr .9fr .6fr 2.4fr .7fr",gap:8,fontSize:11,padding:"8px 0",borderBottom:`1px solid ${T.borderLight}`}}><div>{r.kategori}</div><div style={{fontWeight:600,color:T.text}}>{r.rom}</div><div>{r.etasje}</div><div>{r.takhoyde}</div><div style={{color:T.textSecondary}}>{r.vegger}</div><div style={{textAlign:"right",fontWeight:700,color:T.text}}>{r.areal}</div></div>)}
+          {compactBraRows.map((r,idx)=><div key={idx} style={{display:"grid",gridTemplateColumns:"1.05fr .95fr .85fr .45fr .5fr 2.2fr .6fr",gap:8,fontSize:11,padding:"8px 0",borderBottom:`1px solid ${T.borderLight}`}}><div>{r.kategori}</div><div style={{fontWeight:600,color:T.text}}>{r.rom}</div><div>{r.etasje}</div><div>{r.veggantall}</div><div>{r.takhoyde}</div><div style={{color:T.textSecondary}}>{r.vegger}</div><div style={{textAlign:"right",fontWeight:700,color:T.text}}>{r.areal}</div></div>)}
         </div>
 
         <div style={{padding:16,border:`1px solid ${T.border}`,borderRadius:T.radius,marginBottom:16}}>
           <div style={{fontSize:14,fontWeight:700,color:T.text,marginBottom:10}}>BYA-oversikt</div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr .9fr 2.4fr .7fr",gap:8,fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700,paddingBottom:8,borderBottom:`1px solid ${T.border}`}}>
-            <div>Kategori</div><div>Rom / tiltak</div><div>Etasje</div><div>Yttervegger</div><div style={{textAlign:"right"}}>Areal</div>
+          <div style={{display:"grid",gridTemplateColumns:".95fr .95fr .8fr .45fr 2.2fr .6fr",gap:8,fontSize:10,textTransform:"uppercase",color:T.textMuted,fontWeight:700,paddingBottom:8,borderBottom:`1px solid ${T.border}`}}>
+            <div>Kategori</div><div>Rom / tiltak</div><div>Etasje</div><div>V</div><div>Yttervegger</div><div style={{textAlign:"right"}}>BYA</div>
           </div>
-          {compactByaRows.map((r,idx)=><div key={idx} style={{display:"grid",gridTemplateColumns:"1fr 1fr .9fr 2.4fr .7fr",gap:8,fontSize:11,padding:"8px 0",borderBottom:`1px solid ${T.borderLight}`}}><div>{r.kategori}</div><div style={{fontWeight:600,color:T.text}}>{r.rom}</div><div>{r.etasje}</div><div style={{color:T.textSecondary}}>{r.vegger}</div><div style={{textAlign:"right",fontWeight:700,color:T.text}}>{r.areal}</div></div>)}
+          {compactByaRows.map((r,idx)=><div key={idx} style={{display:"grid",gridTemplateColumns:".95fr .95fr .8fr .45fr 2.2fr .6fr",gap:8,fontSize:11,padding:"8px 0",borderBottom:`1px solid ${T.borderLight}`}}><div>{r.kategori}</div><div style={{fontWeight:600,color:T.text}}>{r.rom}</div><div>{r.etasje}</div><div>{r.veggantall}</div><div style={{color:T.textSecondary}}>{r.vegger}</div><div style={{textAlign:"right",fontWeight:700,color:T.text}}>{r.areal}</div></div>)}
         </div>
 
         <button onClick={generatePDF} disabled={generating} style={{width:"100%",padding:"14px 24px",background:generating?"#93c5fd":`linear-gradient(135deg,${T.primary},${T.primaryDark})`,color:T.onPrimary,border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:generating?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:"0 4px 14px rgba(59,130,246,0.3)",fontFamily:T.font,transition:"all 0.15s"}}>{generating?"Genererer PDF …":"Last ned PDF"}</button>
@@ -1365,7 +1410,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
           <div key={floor.floorName} style={{padding:16,border:`1px solid ${T.border}`,borderRadius:16,marginBottom:16}}>
             <div style={{fontSize:16,fontWeight:800,marginBottom:10}}>{floor.floorName}</div>
             <div style={{position:"relative",width:floor.maxX,height:floor.maxY,border:`1px solid ${T.border}`,borderRadius:12,overflow:"hidden",backgroundImage:"linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px)",backgroundSize:`${SNAP_GRID_PX}px ${SNAP_GRID_PX}px`}}>
-              {floor.rooms.map(r=>{const palette=r.cat==="i"?{b:T.primary,f:T.primaryLight}:r.cat==="b"?{b:T.green,f:T.greenLight}:r.cat==="e"?{b:T.purple,f:T.purpleLight}:r.cat==="kl"?{b:T.indigo,f:T.indigoLight}:r.cat==="tba"?{b:T.cyan,f:T.cyanLight}:r.cat==="park"?{b:"#475569",f:"#f8fafc"}:{b:T.amber,f:T.amberLight};return <div key={r.id} style={{position:"absolute",left:r.x,top:r.y,width:r.w,height:r.h,border:`2px solid ${palette.b}`,background:palette.f,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",padding:4,boxSizing:"border-box"}}><div><div style={{fontSize:10,fontWeight:800,lineHeight:1.1}}>{r.type}</div><div style={{fontSize:9,color:T.textSecondary,marginTop:2}}>{r.area.toFixed(1)} m²</div></div></div>;})}
+              {floor.rooms.map(r=>{const palette=r.cat==="i"?{borderColor:T.primary,fillColor:T.primaryLight,textColor:T.primary}:r.cat==="b"?{borderColor:T.green,fillColor:T.greenLight,textColor:T.green}:r.cat==="e"?{borderColor:T.purple,fillColor:T.purpleLight,textColor:T.purple}:r.cat==="kl"?{borderColor:T.indigo,fillColor:T.indigoLight,textColor:T.indigo}:r.cat==="tba"?{borderColor:T.cyan,fillColor:T.cyanLight,textColor:T.cyan}:r.cat==="park"?{borderColor:"#475569",fillColor:"#f8fafc",textColor:"#334155"}:{borderColor:T.amber,fillColor:T.amberLight,textColor:T.amber};return <RoomPlanBox key={r.id} room={r} palette={palette} compact state={{}} />;})}
             </div>
           </div>
         ))}
