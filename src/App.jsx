@@ -661,7 +661,6 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, bya }) {
   const safeRI = rI || [], safeRB = rB || [], safeRE = rE || [], safeBya = bya || [];
   
   const allRooms = useMemo(() => {
-    // Inkluderer nå safeBya slik at alle rom vises
     const f1 = collectFloorRooms(ETASJER[0], safeRI, safeRB, safeRE, safeBya);
     const f2 = collectFloorRooms(ETASJER[1], safeRI, safeRB, safeRE, safeBya);
     return [...f1, ...f2];
@@ -723,10 +722,12 @@ const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, bya }) {
                 <div style={{ position: "absolute", top: "-30px", left: 0, width: w, textAlign: "center", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>{formatMm(r.l)}</div>
                 <div style={{ position: "absolute", right: "-85px", top: 0, height: h, display: "flex", alignItems: "center", width: "80px", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}><div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>{formatMm(r.b)}</div></div>
                 <div style={{ width: w, height: h, border: "10px solid #000", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", boxSizing: "border-box", backgroundColor: "#fff" }}>
-                  <div style={{ fontSize: "18px", fontWeight: "900", textTransform: "uppercase", fontFamily: "'Inter', sans-serif", textAlign: "center" }}>{r.type.replace(/ – flyttbar|- flyttbar/gi, "")}</div>
+                <div style={{ fontSize: "18px", fontWeight: "900", textTransform: "uppercase", fontFamily: "'Inter', sans-serif", textAlign: "center" }}>{(r.type || "Rom").replace(/ – flyttbar|- flyttbar/gi, "")}
+                 </div>
                   <div style={{ fontSize: "14px", fontWeight: "700", fontFamily: "'Inter', sans-serif" }}>{(Number(r.l)*Number(r.b)).toFixed(1).replace(".", ",")} m²</div>
                 </div>
               </div>
+              
             );
           })}
         </div>
