@@ -61,12 +61,12 @@ const isFellesUnit=u=>normalizeUnit(u)==="Felles";
 
 function collectFloorRooms(floorKey,rI,rB,rE,bya){
 const out=[];
-const add=(r,cat)=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;if((r.etasje||ETASJER[0])!==floorKey)return;out.push({id:r.id,cat,type:r.type||"",x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:false});};
+const add=(r,cat)=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;const etasje=(r.etasje||ETASJER[0]);if(etasje!==floorKey)return;out.push({id:r.id,cat,type:r.type||"",etasje,x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:false});};
 (rI||[]).forEach(r=>add(r,"i"));
 (rB||[]).forEach(r=>add(r,"b"));
 (rE||[]).forEach(r=>add(r,"e"));
 if(floorKey===ETASJER[0]){
-(bya||[]).forEach(r=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;out.push({id:r.id,cat:"bya",type:r.type||"BYA",x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:true});});
+(bya||[]).forEach(r=>{if(!r)return;const l=pf(r.l),b=pf(r.b);if(l<=0||b<=0)return;out.push({id:r.id,cat:"bya",type:r.type||"BYA",etasje:ETASJER[0],x:Number(r.x)||80,y:Number(r.y)||80,w:l*PL_SCALE,h:b*PL_SCALE,l,b,area:l*b,isBYA:true});});
 }
 return out;
 }
@@ -653,93 +653,103 @@ class ErrorBoundary extends Component {
   }
 }
 
-const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, bya }) {
-  const [positions, setPositions] = useState({});
+const PageSiteMap = memo(function PageSiteMap({ rI, rB, rE, bya, updatePos, tomte, isMobile }) {
+  const wrapRefs = useRef({});
   const [dragging, setDragging] = useState(null);
-  const containerRef = useRef(null);
+  const GRID = 10;
 
-  const safeRI = rI || [], safeRB = rB || [], safeRE = rE || [], safeBya = bya || [];
-  
-  const allRooms = useMemo(() => {
-    const f1 = collectFloorRooms(ETASJER[0], safeRI, safeRB, safeRE, safeBya);
-    const f2 = collectFloorRooms(ETASJER[1], safeRI, safeRB, safeRE, safeBya);
-    return [...f1, ...f2];
-  }, [safeRI, safeRB, safeRE, safeBya]);
+  const floors = useMemo(() => {
+    return ETASJER.map((floorKey) => ({
+      floorKey,
+      rooms: collectFloorRooms(floorKey, rI || [], rB || [], rE || [], bya || []),
+    })).filter((f) => f.rooms.length > 0);
+  }, [rI, rB, rE, bya]);
 
-  useEffect(() => {
-    const newPos = { ...positions };
-    let changed = false;
-    allRooms.forEach((r, i) => {
-      if (!newPos[r.id]) {
-        newPos[r.id] = { x: 100 + (i % 3) * 320, y: 150 };
-        changed = true;
-      }
+  const getRoomState = useCallback((floorKey, room) => {
+    const peers = (collectFloorRooms(floorKey, rI || [], rB || [], rE || [], bya || [])).filter(x => x.id !== room.id);
+    const overlaps = peers.some(other => room.x < other.x + other.w && room.x + room.w > other.x && room.y < other.y + other.h && room.y + room.h > other.y);
+    const touching = peers.some(other => {
+      const horizontalTouch = (Math.abs((room.x + room.w) - other.x) <= GRID || Math.abs((other.x + other.w) - room.x) <= GRID) && room.y < other.y + other.h && room.y + room.h > other.y;
+      const verticalTouch = (Math.abs((room.y + room.h) - other.y) <= GRID || Math.abs((other.y + other.h) - room.y) <= GRID) && room.x < other.x + other.w && room.x + room.w > other.x;
+      return horizontalTouch || verticalTouch;
     });
-    if (changed) setPositions(newPos);
-  }, [allRooms]);
+    return { overlaps, touching };
+  }, [rI, rB, rE, bya]);
 
-  const handleMouseDown = (e, id) => {
+  const handlePointerDown = useCallback((e, floorKey, room) => {
     if (e.button !== 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setDragging({ id, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top });
+    const root = wrapRefs.current[floorKey];
+    if (!root) return;
+    const rect = root.getBoundingClientRect();
+    setDragging({
+      id: room.id,
+      floorKey,
+      offsetX: e.clientX - rect.left - room.x,
+      offsetY: e.clientY - rect.top - room.y,
+      roomW: room.w,
+      roomH: room.h,
+    });
     e.preventDefault();
-  };
+  }, []);
 
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (!dragging || !containerRef.current) return;
-      const containerRect = containerRef.current.getBoundingClientRect();
-      let newX = Math.round((e.clientX - containerRect.left - dragging.offsetX) / 5) * 5;
-      let newY = Math.round((e.clientY - containerRect.top - dragging.offsetY) / 5) * 5;
-      setPositions(prev => ({ ...prev, [dragging.id]: { x: newX, y: newY } }));
+    if (!dragging) return;
+    const onMove = (e) => {
+      const root = wrapRefs.current[dragging.floorKey];
+      if (!root) return;
+      const rect = root.getBoundingClientRect();
+      const maxX = Math.max(0, rect.width - dragging.roomW);
+      const maxY = Math.max(0, rect.height - dragging.roomH);
+      const x = Math.max(0, Math.min(maxX, Math.round((e.clientX - rect.left - dragging.offsetX) / GRID) * GRID));
+      const y = Math.max(0, Math.min(maxY, Math.round((e.clientY - rect.top - dragging.offsetY) / GRID) * GRID));
+      if (typeof updatePos === "function") updatePos(dragging.id, x, y);
     };
-    const handleMouseUp = () => setDragging(null);
-    if (dragging) {
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-    }
+    const onUp = () => setDragging(null);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
     return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
     };
-  }, [dragging]);
+  }, [dragging, updatePos]);
 
   const formatMm = (v) => Math.round((Number(v) || 0) * 1000).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " mm";
 
   const renderFloorContainer = (floorName, title) => {
-    const rooms = allRooms.filter(r => r.etasje === floorName);
+    const rooms = collectFloorRooms(floorName, rI || [], rB || [], rE || [], bya || []);
+    const maxX = Math.max(1200, ...rooms.map(r => r.x + r.w + 160));
+    const maxY = Math.max(900, ...rooms.map(r => r.y + r.h + 160));
     return (
-      <div key={floorName} style={{ position: "relative", backgroundColor: "#fff", minHeight: "1200px", width: "100%", pageBreakAfter: "always", overflow: "hidden", borderBottom: "2px solid #000" }}>
-        <div className="no-print" style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(#d1d5db 1px, transparent 1px)", backgroundSize: "10px 10px", pointerEvents: "none" }} />
-        <h1 style={{ position: "relative", fontFamily: "'Inter', sans-serif", fontSize: "24px", fontWeight: "900", padding: "50px 0", margin: 0, color: "#000", textTransform: "uppercase", letterSpacing: "3px", textAlign: "center", zIndex: 10 }}>{title}</h1>
-        <div ref={containerRef} style={{ position: "relative", width: "100%", height: "1000px" }}>
-          {rooms.map((r) => {
-            const pos = positions[r.id] || { x: 0, y: 0 };
-            const w = (Number(r.l) || 0) * 100;
-            const h = (Number(r.b) || 0) * 100;
-            return (
-              <div key={r.id} onMouseDown={(e) => handleMouseDown(e, r.id)} style={{ position: "absolute", left: pos.x, top: pos.y, cursor: dragging?.id === r.id ? "grabbing" : "grab", userSelect: "none", zIndex: dragging?.id === r.id ? 100 : 1 }}>
-                <div style={{ position: "absolute", top: "-30px", left: 0, width: w, textAlign: "center", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>{formatMm(r.l)}</div>
-                <div style={{ position: "absolute", right: "-85px", top: 0, height: h, display: "flex", alignItems: "center", width: "80px", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}><div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>{formatMm(r.b)}</div></div>
-                <div style={{ width: w, height: h, border: "10px solid #000", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", boxSizing: "border-box", backgroundColor: "#fff" }}>
-                <div style={{ fontSize: "18px", fontWeight: "900", textTransform: "uppercase", fontFamily: "'Inter', sans-serif", textAlign: "center" }}>{(r.type || "Rom").replace(/ – flyttbar|- flyttbar/gi, "")}
-                 </div>
-                  <div style={{ fontSize: "14px", fontWeight: "700", fontFamily: "'Inter', sans-serif" }}>{(Number(r.l)*Number(r.b)).toFixed(1).replace(".", ",")} m²</div>
+      <div key={floorName} style={{ position: "relative", backgroundColor: "#fff", minHeight: maxY + 80, width: "100%", overflow: "hidden", border: "1px solid #d1d5db", borderRadius: 16, boxShadow: "0 4px 16px rgba(0,0,0,.06)" }}>
+        <h1 style={{ position: "relative", fontFamily: "'Inter', sans-serif", fontSize: isMobile ? "18px" : "24px", fontWeight: "900", padding: isMobile ? "22px 18px 10px" : "28px 28px 14px", margin: 0, color: "#000", textTransform: "uppercase", letterSpacing: "2px", zIndex: 10 }}>{title}</h1>
+        <div style={{padding: isMobile ? "0 18px 18px" : "0 28px 24px", color: "#475569", fontSize: 13}}>Dra rom for å plassere dem. Snap til {GRID}×{GRID}-grid. Gul = sammenføyning. Rød = overlapper.</div>
+        <div style={{ overflow: "auto", padding: isMobile ? "0 12px 16px" : "0 24px 24px" }}>
+          <div ref={el => { wrapRefs.current[floorName] = el; }} style={{ position: "relative", width: maxX, height: maxY, backgroundColor: "#fff", backgroundImage: "linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px)", backgroundSize: `${GRID}px ${GRID}px`, border: "1px solid #e5e7eb", borderRadius: 12 }}>
+            {rooms.map((r) => {
+              const state = getRoomState(floorName, r);
+              const borderColor = state.overlaps ? "#dc2626" : state.touching ? "#d97706" : "#111827";
+              const fillColor = state.overlaps ? "#fee2e2" : state.touching ? "#fef3c7" : "#ffffff";
+              return (
+                <div key={r.id} onPointerDown={(e) => handlePointerDown(e, floorName, r)} style={{ position: "absolute", left: r.x, top: r.y, cursor: dragging?.id === r.id ? "grabbing" : "grab", userSelect: "none", zIndex: dragging?.id === r.id ? 100 : 1 }}>
+                  <div style={{ position: "absolute", top: "-30px", left: 0, width: r.w, textAlign: "center", fontSize: "13px", fontWeight: "700", fontFamily: "monospace", color: borderColor }}>{formatMm(r.l)}</div>
+                  <div style={{ position: "absolute", right: "-85px", top: 0, height: r.h, display: "flex", alignItems: "center", width: "80px", fontSize: "13px", fontWeight: "700", fontFamily: "monospace", color: borderColor }}><div style={{ transform: "rotate(90deg)", whiteSpace: "nowrap" }}>{formatMm(r.b)}</div></div>
+                  <div style={{ width: r.w, height: r.h, border: `6px solid ${borderColor}`, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", boxSizing: "border-box", backgroundColor: fillColor, borderRadius: 8, transition: "border-color .12s, background-color .12s, box-shadow .12s", boxShadow: dragging?.id === r.id ? "0 8px 22px rgba(0,0,0,.12)" : "none" }}>
+                    <div style={{ fontSize: "18px", fontWeight: "900", textTransform: "uppercase", fontFamily: "'Inter', sans-serif", textAlign: "center", padding: "0 8px" }}>{(r.type || "Rom").replace(/ – flyttbar|- flyttbar/gi, "")}</div>
+                    <div style={{ fontSize: "14px", fontWeight: "700", fontFamily: "'Inter', sans-serif" }}>{(Number(r.l) * Number(r.b)).toFixed(1).replace(".", ",")} m²</div>
+                    <div style={{ fontSize: "11px", fontWeight: "700", fontFamily: "'Inter', sans-serif", marginTop: 4, color: borderColor }}>{state.overlaps ? "Overlapper" : state.touching ? "Sammenføyd" : `${r.x}, ${r.y}`}</div>
+                  </div>
                 </div>
-              </div>
-              
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-        <style>{`@media print { .no-print { display: none !important; } body { background: white !important; } }`}</style>
       </div>
     );
   };
 
   return (
-    <div style={{ background: "#f3f4f6" }}>
-      {renderFloorContainer(ETASJER[0], "Plantegning — 1. etasje (Visuell plan)")}
-      {renderFloorContainer(ETASJER[1], "Plantegning — 2. etasje (Visuell plan)")}
+    <div style={{ background: "#f3f4f6", display: "grid", gap: 16 }}>
+      {floors.length ? floors.map(({ floorKey }) => renderFloorContainer(floorKey, `Plantegning — ${floorKey} (Visuell plan)`)) : <div style={{ padding: 32, background: "#fff", borderRadius: 12 }}>Ingen rom å vise.</div>}
     </div>
   );
 });
@@ -852,7 +862,7 @@ const PageRapport=memo(function PageRapport({totBRA,totBTA,totKVA,totBRAi,totBRA
   const generatePDF=useCallback(async()=>{
     setGenerating(true);
     try{
-      const{default:jsPDF}=await import("jspdf");
+      const { jsPDF } = await import("jspdf");
       const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
       const pw=210,mg=18,cw=pw-mg*2;let y=0;
       const ln=(x1,y1,x2,y2,c,w)=>{doc.setDrawColor(c[0],c[1],c[2]);doc.setLineWidth(w||0.3);doc.line(x1,y1,x2,y2);};
