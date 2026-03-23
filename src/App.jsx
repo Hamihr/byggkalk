@@ -1403,6 +1403,25 @@ const loadProjects = () => {
     return null;
   }
 };
+const saveProjects = (projects) => {
+  try {
+    localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+  } catch (e) {
+    console.warn(e);
+  }
+};
+const loadActiveId = () => {
+  try {
+    return localStorage.getItem(ACTIVE_KEY) || null;
+  } catch {
+    return null;
+  }
+};
+const saveActiveId = (id) => {
+  try {
+    localStorage.setItem(ACTIVE_KEY, id || "");
+  } catch {}
+};
 export default function App(){
   const[tab,setTab]=useState("dash");const[mob,setMob]=useState(false);const isMobile=useIsMobile();
 
