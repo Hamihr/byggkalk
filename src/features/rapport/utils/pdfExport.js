@@ -8,6 +8,13 @@ import { calcParkBYA, minNaboavstand, PARK_SURFACE_M2, PARK_GARAGE_M2, PARK_HC_M
 const fmt = (n, d = 2) => (typeof n === 'number' && !isNaN(n) ? n.toFixed(d) : '');
 const fmtM2 = n => { const v = fmt(n); return v ? `${v} m²` : ''; };
 
+/** Kun stue og soverom vises med klar tekst i PDF */
+const erSynligRomtype = (type = '') => {
+  const t = (type || '').trim().toLowerCase();
+  return t === 'stue' || t === 'soverom';
+};
+const pdfRomtype = (type) => erSynligRomtype(type) ? (type || '') : '---';
+
 /**
  * Genererer en profesjonell, søkbar PDF-rapport.
  * Bruker jsPDF + jspdf-autotable (ingen html2canvas/skjermdump).
@@ -102,7 +109,7 @@ export async function generatePDF({
 
   const braRows = (rI || []).map(r => [
     r.etasje || '1. etasje',
-    r.type || '—',
+    pdfRomtype(r.type),
     r.romKlasse || 'P-ROM',
     `${pf(r.l).toFixed(2)} × ${pf(r.b).toFixed(2)}`,
     fmtM2(roomBraNet(r)),
@@ -142,7 +149,7 @@ export async function generatePDF({
 
     const rows = sec.rows.map(r => [
       r.etasje || '1. etasje',
-      r.type || '—',
+      pdfRomtype(r.type),
       sec.klasse,
       `${pf(r.l).toFixed(2)} × ${pf(r.b).toFixed(2)}`,
       fmtM2(roomBraNet(r)),
