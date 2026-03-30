@@ -79,7 +79,7 @@ const PageDash = memo(function PageDash({ go, totBRA, totalBYA, tomteAreal, pros
             <p className="text-sm font-semibold text-gray-900">Hamim Ihrari</p>
             <p className="text-xs text-gray-500">Byggfagstudent ved Fagskolen i Oslo</p>
             <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-              ByggKalk Pro er et verktoy for raske og noyaktige byggtekniske beregninger i henhold til norske standarder.
+              ByggKalk Pro er et verktøy for raske og nøyaktige byggtekniske beregninger i henhold til norske standarder.
             </p>
             <button onClick={() => go('om')} className="text-xs text-blue-600 hover:underline font-medium mt-1">
               Les mer om prosjektet
@@ -95,17 +95,12 @@ const PageDash = memo(function PageDash({ go, totBRA, totalBYA, tomteAreal, pros
           <span className="material-icons text-white text-base">construction</span>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-emerald-800">Sjekk ogsa ut ByggNexus</p>
-          <p className="text-xs text-emerald-600 mt-0.5">Et annet verktoy for byggebransjen utviklet av Hamim Ihrari</p>
+          <p className="text-sm font-semibold text-emerald-800">Sjekk også ut ByggNexus</p>
+          <p className="text-xs text-emerald-600 mt-0.5">Et annet verktøy for byggebransjen utviklet av Hamim Ihrari</p>
         </div>
         <span className="material-icons text-emerald-500">open_in_new</span>
       </a>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-800">
-        <span className="font-semibold">NS 3940:2023 og TEK17: </span>
-        BYA males fra utsiden av yttervegg. Alle overbygde arealer teller 100 % (paragraf 5-2).
-        BRA males fra innside av yttervegg. Takhøyde minimum 1,9 m (paragraf 5-1).
-      </div>
     </div>
   );
 });
@@ -235,6 +230,7 @@ export default function App() {
             projects={projects} activeId={activeId}
             switchProject={switchProject} addProject={addProject}
             renameProject={renameProject} deleteProject={deleteProject}
+            onGoLanding={() => setShowLanding(true)}
           />
         )}
 
@@ -248,6 +244,7 @@ export default function App() {
                 projects={projects} activeId={activeId}
                 switchProject={switchProject} addProject={addProject}
                 renameProject={renameProject} deleteProject={deleteProject}
+                onGoLanding={() => { setShowLanding(true); setMobNav(false); }}
               />
             </div>
           </div>

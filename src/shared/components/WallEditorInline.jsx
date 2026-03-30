@@ -1,5 +1,7 @@
 import { memo } from 'react';
-import { WALL_NAMES, WALL_TYPES, ROOM_MAX_WALLS } from '../../constants/roomTypes.js';
+import { WALL_TYPES, ROOM_MAX_WALLS } from '../../constants/roomTypes.js';
+
+const DIRECTIONS = ['Nord', 'Øst', 'Sør', 'Vest', 'Vegg 5', 'Vegg 6', 'Vegg 7', 'Vegg 8'];
 
 function normalizeWalls(row) {
   const wallCount = Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row?.wallCount) || 4));
@@ -8,7 +10,7 @@ function normalizeWalls(row) {
     const prev = source[idx] || {};
     return {
       id:        prev.id        || `w${idx + 1}`,
-      label:     prev.label     || WALL_NAMES[idx] || `Vegg ${idx + 1}`,
+      label:     prev.label     || DIRECTIONS[idx] || `Vegg ${idx + 1}`,
       type:      prev.type === 'Yttervegg' ? 'Yttervegg' : 'Innervegg',
       thickness: prev.thickness ?? '',
     };
@@ -21,7 +23,7 @@ function resizeWalls(row, nextCount) {
   return Array.from({ length: count }, (_, idx) => ({
     ...(current[idx] || { id: `w${idx + 1}`, type: idx < 4 ? 'Yttervegg' : 'Innervegg', thickness: '' }),
     id:    (current[idx]?.id) || `w${idx + 1}`,
-    label: WALL_NAMES[idx] || `Vegg ${idx + 1}`,
+    label: current[idx]?.label || DIRECTIONS[idx] || `Vegg ${idx + 1}`,
   }));
 }
 
@@ -47,8 +49,19 @@ export const WallEditorInline = memo(function WallEditorInline({ row, onChange }
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         {walls.map((wall, idx) => (
-          <div key={wall.id || idx} className="grid grid-cols-[1fr_110px_80px] gap-1.5 items-center bg-white border border-gray-200 rounded px-2 py-1.5">
-            <span className="text-xs font-medium text-gray-700">{wall.label}</span>
+          <div key={wall.id || idx} className="grid grid-cols-[100px_110px_80px] gap-1.5 items-center bg-white border border-gray-200 rounded px-2 py-1.5">
+            {/* Retningsvalg (Nord/Sør/Øst/Vest) */}
+            <select
+              value={wall.label}
+              onChange={e => {
+                const next = walls.map((w, i) => i === idx ? { ...w, label: e.target.value } : w);
+                onChange({ walls: next });
+              }}
+              className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-gray-50 font-medium text-gray-700"
+            >
+              {DIRECTIONS.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+            {/* Veggtype */}
             <select
               value={wall.type}
               onChange={e => {
@@ -59,6 +72,7 @@ export const WallEditorInline = memo(function WallEditorInline({ row, onChange }
             >
               {WALL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
+            {/* Tykkelse */}
             <input
               type="text"
               inputMode="decimal"
@@ -74,7 +88,7 @@ export const WallEditorInline = memo(function WallEditorInline({ row, onChange }
         ))}
       </div>
       <p className="text-[10px] text-gray-400 mt-2">
-        Alle veggtykkelser angis manuelt per veggside (meter). Tom verdi regnes som 0 m.
+        Velg himmelretning, veggtype og tykkelse per vegg (i meter). Tom verdi regnes som 0 m.
       </p>
     </div>
   );

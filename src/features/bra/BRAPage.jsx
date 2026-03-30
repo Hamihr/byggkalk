@@ -92,7 +92,7 @@ export const BRAPage = memo(function BRAPage({
         label="Kjeller og Loft — Tekniske arealer og boder"
         rows={kl} types={ROM_KL}
         onCommit={commitKL} onDelete={deleteKL} onAdd={addKL}
-        showHeight showFloor
+        showHeight showFloor={false}
         allowRomKlasseEdit={false} fixedRomKlasse="S-ROM"
       />
 

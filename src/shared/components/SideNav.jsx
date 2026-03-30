@@ -12,17 +12,21 @@ const NAV = [
 ];
 
 export const SideNav = memo(function SideNav({
-  tab, go, projects, activeId, switchProject, addProject, renameProject, deleteProject,
+  tab, go, projects, activeId, switchProject, addProject, renameProject, deleteProject, onGoLanding,
 }) {
   const [editingId, setEditingId] = useState(null);
   const [tempName,  setTempName]  = useState('');
 
   return (
     <aside className="flex flex-col h-full bg-white border-r border-gray-200 w-64">
-      {/* Logo */}
-      <div className="px-5 py-4 border-b border-gray-100">
+      {/* Logo — klikk for å gå tilbake til landingssiden */}
+      <button
+        onClick={onGoLanding}
+        className="px-5 py-4 border-b border-gray-100 text-left w-full hover:bg-gray-50 transition-colors group"
+        title="Gå til forsiden"
+      >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center group-hover:bg-blue-700 transition-colors">
             <span className="material-icons text-white text-lg">architecture</span>
           </div>
           <div>
@@ -30,7 +34,7 @@ export const SideNav = memo(function SideNav({
             <p className="text-[10px] text-gray-400 font-medium">Pro · NS 3940</p>
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Prosjekter */}
       <div className="px-3 pt-3 pb-2">
@@ -126,7 +130,7 @@ export const SideNav = memo(function SideNav({
           className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors w-full"
         >
           <span className="material-icons text-sm text-emerald-600">construction</span>
-          <span className="text-xs font-semibold">Besok ByggNexus</span>
+          <span className="text-xs font-semibold">Besøk ByggNexus</span>
           <span className="material-icons text-xs text-emerald-400 ml-auto">open_in_new</span>
         </a>
       </div>
