@@ -117,10 +117,7 @@ export default function App() {
   const [mobNav, setMobNav] = useState(false);
   const isMobile = useIsMobile();
 
-  if (showLanding) {
-    return <LandingPage onStart={() => setShowLanding(false)} />;
-  }
-
+  // ALL hooks must be called unconditionally (Rules of Hooks)
   const {
     projects, activeId, activeProject,
     rI, rB, rE, kl, tba, bya,
@@ -152,6 +149,11 @@ export default function App() {
   const totalBYA = totBYABygg + parkBYA;
 
   const go = (id) => { setTab(id); setMobNav(false); };
+
+  // Landing page shown first — all hooks already called above
+  if (showLanding) {
+    return <LandingPage onStart={() => setShowLanding(false)} />;
+  }
 
   // ─── Sideruting ───────────────────────────────────────────────────────────
   const renderPage = () => {
