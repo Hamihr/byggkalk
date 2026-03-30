@@ -76,7 +76,7 @@ export const LandingPage = memo(function LandingPage({ onStart }) {
         </h1>
 
         <p className="text-slate-500 text-sm sm:text-base max-w-xl mb-2 leading-relaxed">
-          Faglig verktoy for raske og noyaktige beregninger av bruksareal og bebygd areal.
+          Faglig verktøy for raske og nøyaktige beregninger av bruksareal og bebygd areal.
           Eksporter profesjonelle rapporter i PDF og Excel.
         </p>
         <p className="text-slate-400 text-xs mb-8">

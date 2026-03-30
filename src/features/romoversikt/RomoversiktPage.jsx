@@ -7,35 +7,16 @@ const P_ROM_BADGE = 'bg-blue-100 text-blue-700 border-blue-200';
 const S_ROM_BADGE = 'bg-gray-100 text-gray-600 border-gray-200';
 const TBA_BADGE   = 'bg-amber-100 text-amber-700 border-amber-200';
 
-/** Kun stue og soverom vises med klar tekst */
-const erSynligRomtype = (type = '') => {
-  const t = type.trim().toLowerCase();
-  return t === 'stue' || t === 'soverom';
-};
-
 function RomRad({ row, kat }) {
   const bra = roomBraNet(row);
   const klasse = row.romKlasse || 'P-ROM';
   const badge = kat === 'TBA' ? TBA_BADGE : klasse === 'P-ROM' ? P_ROM_BADGE : S_ROM_BADGE;
   const klasseLabel = kat === 'TBA' ? 'TBA' : klasse;
-  const synlig = erSynligRomtype(row.type);
 
   return (
     <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
       <td className="px-4 py-2 text-sm text-gray-700">{row.etasje || '1. etasje'}</td>
-      <td className="px-4 py-2 text-sm text-gray-800 font-medium">
-        {synlig ? (
-          row.type
-        ) : (
-          <span
-            style={{ filter: 'blur(4px)', userSelect: 'none' }}
-            title="Romtype er skjult i oversikten"
-            className="cursor-default"
-          >
-            {row.type || 'Ukjent'}
-          </span>
-        )}
-      </td>
+      <td className="px-4 py-2 text-sm text-gray-800 font-medium">{row.type || ''}</td>
       <td className="px-4 py-2 text-xs text-gray-500">
         {pf(row.l) > 0 && pf(row.b) > 0
           ? `${pf(row.l).toFixed(2)} × ${pf(row.b).toFixed(2)}`
@@ -164,17 +145,6 @@ export const RomoversiktPage = memo(function RomoversiktPage({
             {f}
           </button>
         ))}
-      </div>
-
-      {/* Forklaring: blur-logikk */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-600 flex items-start gap-2">
-        <span className="material-icons text-sm text-slate-400 flex-shrink-0 mt-0.5">visibility_off</span>
-        <span>
-          <span className="font-semibold">Personvern:</span> Kun rom kategorisert som{' '}
-          <span className="font-semibold">Stue</span> og{' '}
-          <span className="font-semibold">Soverom</span> vises med klar tekst.
-          Andre romtyper er skjult av hensyn til personvern.
-        </span>
       </div>
 
       {/* Tabell */}

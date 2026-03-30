@@ -201,6 +201,11 @@ const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelet
       {showHeight && !hLow && hWarn24 && <div className="px-4 pb-2 text-xs text-amber-600 font-medium">⚠ Minstekrav for varig opphold er 2,4 m (TEK17)</div>}
       {showHeight && !hLow && hWarn22 && <div className="px-4 pb-2 text-xs text-amber-600 font-medium">⚠ Minstekrav for {tp.toLowerCase()} er 2,2 m (TEK17)</div>}
       {pf(bt) > 0 && pf(bt) < 0.6 && <div className="px-4 pb-2 text-xs text-red-600 font-medium">⚠ Bredden er under 0,6 m — arealet er ikke måleverdig</div>}
+      {et === 'Loft' && romKlasse === 'P-ROM' && (
+        <div className="px-4 pb-2 text-xs text-amber-700 font-medium bg-amber-50 border-t border-amber-100">
+          ⚠ Husk: Loft er P-ROM kun hvis takhøyden er ≥ 1,9 m over min. 0,6 m bredde (NS 3940 § 5-1)
+        </div>
+      )}
     </div>
   );
 });
