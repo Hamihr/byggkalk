@@ -103,12 +103,12 @@ export const RapportPage = memo(function RapportPage({
 
       {/* Oppsummering KPI */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <KPI label="Total BRA" value={totBRA > 0 ? totBRA.toFixed(2) : '—'} unit="m²" color="text-blue-700" />
-        <KPI label="Total BYA" value={totalBYA > 0 ? totalBYA.toFixed(2) : '—'} unit="m²" color="text-amber-700" />
-        <KPI label="BTA" value={totBTA > 0 ? totBTA.toFixed(2) : '—'} unit="m²" color="text-gray-600" />
+        <KPI label="Total BRA" value={totBRA > 0 ? totBRA.toFixed(2) : ''} unit="m²" color="text-blue-700" />
+        <KPI label="Total BYA" value={totalBYA > 0 ? totalBYA.toFixed(2) : ''} unit="m²" color="text-amber-700" />
+        <KPI label="BTA" value={totBTA > 0 ? totBTA.toFixed(2) : ''} unit="m²" color="text-gray-600" />
         <KPI
           label="%-BYA"
-          value={pctBYA !== null ? pctBYA.toFixed(1) : '—'}
+          value={pctBYA !== null ? pctBYA.toFixed(1) : ''}
           unit="%"
           color="text-blue-600"
         />
@@ -216,16 +216,16 @@ export const RapportPage = memo(function RapportPage({
         <h3 className="section-title mb-4">Oppsummering</h3>
         <div className="space-y-1 text-sm">
           {[
-            ['Total BRA',              totBRA > 0 ? `${totBRA.toFixed(2)} m²` : '—',    'P-ROM + S-ROM'],
-            ['P-ROM (primærareal)',     totPROM > 0 ? `${totPROM.toFixed(2)} m²` : '—',  ''],
-            ['S-ROM (sekundærareal)',   totBRA - totPROM > 0 ? `${(totBRA - totPROM).toFixed(2)} m²` : '—', ''],
-            ['TBA',                    totTBA > 0 ? `${totTBA.toFixed(2)} m²` : '—',    'Oppgis separat'],
-            ['BTA',                    totBTA > 0 ? `${totBTA.toFixed(2)} m²` : '—',    'Inkl. vegger'],
-            ['BYA (bygning)',           totBYABygg > 0 ? `${totBYABygg.toFixed(2)} m²` : '—', ''],
-            ['BYA (parkering)',         parkBYA > 0 ? `${parkBYA.toFixed(2)} m²` : '—', ''],
-            ['Total BYA',              totalBYA > 0 ? `${totalBYA.toFixed(2)} m²` : '—', ''],
-            ['Tomteareal',             ta > 0 ? `${ta.toFixed(0)} m²` : '—', ''],
-            ['%-BYA',                  pctBYA !== null ? `${pctBYA.toFixed(1)} %` : '—', ta > 0 ? '' : 'Skriv inn tomteareal'],
+            ['Total BRA',              totBRA > 0 ? `${totBRA.toFixed(2)} m²` : '',    'P-ROM + S-ROM'],
+            ['P-ROM (primærareal)',     totPROM > 0 ? `${totPROM.toFixed(2)} m²` : '',  ''],
+            ['S-ROM (sekundærareal)',   totBRA - totPROM > 0 ? `${(totBRA - totPROM).toFixed(2)} m²` : '', ''],
+            ['TBA',                    totTBA > 0 ? `${totTBA.toFixed(2)} m²` : '',    'Oppgis separat'],
+            ['BTA',                    totBTA > 0 ? `${totBTA.toFixed(2)} m²` : '',    'Inkl. vegger'],
+            ['BYA (bygning)',           totBYABygg > 0 ? `${totBYABygg.toFixed(2)} m²` : '', ''],
+            ['BYA (parkering)',         parkBYA > 0 ? `${parkBYA.toFixed(2)} m²` : '', ''],
+            ['Total BYA',              totalBYA > 0 ? `${totalBYA.toFixed(2)} m²` : '', ''],
+            ['Tomteareal',             ta > 0 ? `${ta.toFixed(0)} m²` : '', ''],
+            ['%-BYA',                  pctBYA !== null ? `${pctBYA.toFixed(1)} %` : '', ta > 0 ? '' : 'Skriv inn tomteareal'],
           ].map(([label, value, note], i) => (
             <div key={i} className={`flex items-center justify-between py-1.5 ${i < 9 ? 'border-b border-gray-100' : ''}`}>
               <span className="text-gray-600">{label}</span>

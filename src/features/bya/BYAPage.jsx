@@ -39,7 +39,7 @@ const BYARow = memo(function BYARow({ row, onCommit, onDelete, canDelete }) {
           <InlineError error={errB} />
         </div>
         <div className="text-right text-sm font-bold text-amber-700 pt-1">
-          {bya > 0 ? `${bya.toFixed(2)} m²` : '—'}
+          {bya > 0 ? `${bya.toFixed(2)} m²` : ''}
         </div>
         <button onClick={() => onDelete(row.id)} disabled={!canDelete}
           className="text-gray-300 hover:text-red-500 disabled:opacity-30 transition-colors text-xl leading-none pt-0.5">×</button>
@@ -115,9 +115,9 @@ export const BYAPage = memo(function BYAPage({
 
       {/* KPI-kort */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <KPI label="Bygnings-BYA" value={totBYABygg > 0 ? totBYABygg.toFixed(2) : '—'} unit="m²" color="text-amber-700" />
-        <KPI label="Parkerings-BYA" value={parkBYA > 0 ? parkBYA.toFixed(2) : '—'} unit="m²" color="text-amber-600" />
-        <KPI label="Total BYA" value={totalBYA > 0 ? totalBYA.toFixed(2) : '—'} unit="m²" color="text-amber-800" />
+        <KPI label="Bygnings-BYA" value={totBYABygg > 0 ? totBYABygg.toFixed(2) : ''} unit="m²" color="text-amber-700" />
+        <KPI label="Parkerings-BYA" value={parkBYA > 0 ? parkBYA.toFixed(2) : ''} unit="m²" color="text-amber-600" />
+        <KPI label="Total BYA" value={totalBYA > 0 ? totalBYA.toFixed(2) : ''} unit="m²" color="text-amber-800" />
       </div>
 
       {/* NS 3940-info */}
@@ -131,7 +131,7 @@ export const BYAPage = memo(function BYAPage({
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
           <h3 className="text-sm font-semibold text-gray-700">BYA-tiltak</h3>
           <span className="text-sm font-bold text-amber-700">
-            {extraBYA > 0 ? `${extraBYA.toFixed(2)} m²` : '—'}
+            {extraBYA > 0 ? `${extraBYA.toFixed(2)} m²` : ''}
           </span>
         </div>
         <div className="hidden sm:grid gap-2 px-4 py-1.5 bg-gray-50 border-b border-gray-100 text-[10px] font-semibold text-gray-400 uppercase tracking-wide"

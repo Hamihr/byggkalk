@@ -30,8 +30,8 @@ export function generateExcel({
       braData.push([
         kat,
         r.etasje || '1. etasje',
-        r.type || '—',
-        r.romKlasse || '—',
+        r.type || '',
+        r.romKlasse || '',
         pf(r.l),
         pf(r.b),
         +roomBraNet(r).toFixed(2),
@@ -56,7 +56,7 @@ export function generateExcel({
 
   (bya || []).forEach(r => {
     const { bya: b } = byaBYA(r.l, r.b);
-    byaData.push([r.type || '—', pf(r.l), pf(r.b), +b.toFixed(2), 1.0]);
+    byaData.push([r.type || '', pf(r.l), pf(r.b), +b.toFixed(2), 1.0]);
   });
 
   const n = v => Math.max(0, Math.round(pf(v)));
@@ -83,9 +83,9 @@ export function generateExcel({
     ['BYA (ekskl. parkering)', +totBYA.toFixed(2), 'm²'],
     ['Parkerings-BYA', +parkBYA.toFixed(2), 'm²'],
     ['Total BYA (inkl. parkering)', +totalBYA.toFixed(2), 'm²'],
-    ['Tomteareal', pf(tomteAreal) || '—', 'm²'],
-    ['%-BYA', pctBYA ?? '—', '%'],
-    ['Prosjekt', prosjekt || '—', ''],
+    ['Tomteareal', pf(tomteAreal) || '', 'm²'],
+    ['%-BYA', pctBYA ?? '', '%'],
+    ['Prosjekt', prosjekt || '', ''],
     ['Eksportert', new Date().toLocaleDateString('nb-NO'), ''],
   ];
 

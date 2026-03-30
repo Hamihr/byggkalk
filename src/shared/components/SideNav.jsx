@@ -8,6 +8,7 @@ const NAV = [
   { id: 'romoversikt', label: 'Romoversikt',     icon: 'table_rows' },
   { id: 'rapport',     label: 'Rapport',         icon: 'description' },
   { id: 'regler',      label: 'Regelverk',       icon: 'gavel' },
+  { id: 'om',          label: 'Om',              icon: 'info' },
 ];
 
 export const SideNav = memo(function SideNav({
@@ -116,8 +117,18 @@ export const SideNav = memo(function SideNav({
       </nav>
 
       {/* Footer */}
-      <div className="px-4 py-3 border-t border-gray-100">
+      <div className="px-4 py-3 border-t border-gray-100 space-y-2">
         <p className="text-[10px] text-gray-400 text-center">Data lagres lokalt i nettleseren</p>
+        <a
+          href="https://www.byggnexus.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors w-full"
+        >
+          <span className="material-icons text-sm text-emerald-600">construction</span>
+          <span className="text-xs font-semibold">Besok ByggNexus</span>
+          <span className="material-icons text-xs text-emerald-400 ml-auto">open_in_new</span>
+        </a>
       </div>
     </aside>
   );

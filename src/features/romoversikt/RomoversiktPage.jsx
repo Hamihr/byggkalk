@@ -16,14 +16,14 @@ function RomRad({ row, kat }) {
   return (
     <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
       <td className="px-4 py-2 text-sm text-gray-700">{row.etasje || '1. etasje'}</td>
-      <td className="px-4 py-2 text-sm text-gray-800 font-medium">{row.type || '—'}</td>
+      <td className="px-4 py-2 text-sm text-gray-800 font-medium">{row.type || ''}</td>
       <td className="px-4 py-2 text-xs text-gray-500">
         {pf(row.l) > 0 && pf(row.b) > 0
           ? `${pf(row.l).toFixed(2)} × ${pf(row.b).toFixed(2)}`
-          : '—'}
+          : ''}
       </td>
       <td className="px-4 py-2 text-sm font-bold text-right text-blue-700">
-        {bra > 0 ? `${bra.toFixed(2)} m²` : '—'}
+        {bra > 0 ? `${bra.toFixed(2)} m²` : ''}
       </td>
       <td className="px-4 py-2">
         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${badge}`}>

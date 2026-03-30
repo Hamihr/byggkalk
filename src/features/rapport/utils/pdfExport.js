@@ -5,8 +5,8 @@ import { byaBYA } from '../../bya/utils/byaCalc.js';
 import { pf } from '../../../shared/utils/pf.js';
 import { calcParkBYA, minNaboavstand, PARK_SURFACE_M2, PARK_GARAGE_M2, PARK_HC_M2 } from '../../../constants/norms.js';
 
-const fmt = (n, d = 2) => (typeof n === 'number' ? n.toFixed(d) : '—');
-const fmtM2 = n => `${fmt(n)} m²`;
+const fmt = (n, d = 2) => (typeof n === 'number' && !isNaN(n) ? n.toFixed(d) : '');
+const fmtM2 = n => { const v = fmt(n); return v ? `${v} m²` : ''; };
 
 /**
  * Genererer en profesjonell, søkbar PDF-rapport.
@@ -51,11 +51,18 @@ export async function generatePDF({
   if (prosjekt || adresse || tiltakshaver) {
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    if (prosjekt)      { doc.text(`Prosjekt: ${prosjekt}`, margin, y); y += 5; }
-    if (adresse)       { doc.text(`Adresse: ${adresse}`, margin, y); y += 5; }
-    if (tiltakshaver)  { doc.text(`Tiltakshaver: ${tiltakshaver}`, margin, y); y += 5; }
-    y += 3;
+    if (prosjekt)     { doc.text(`Prosjekt: ${prosjekt}`, margin, y); y += 5; }
+    if (adresse)      { doc.text(`Adresse: ${adresse}`, margin, y); y += 5; }
+    if (tiltakshaver) { doc.text(`Tiltakshaver: ${tiltakshaver}`, margin, y); y += 5; }
+    y += 2;
   }
+  // Alltid vis dato og generert av
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'italic');
+  doc.setTextColor(120, 120, 120);
+  doc.text(`Generert av: Hamim Ihrari - Byggfagstudent ved Fagskolen i Oslo`, margin, y); y += 4;
+  doc.text(`hamimihrari@gmail.com`, margin, y); y += 6;
+  doc.setTextColor(30, 30, 30);
 
   // ─── Nøkkeltall ─────────────────────────────────────────────────────────
   doc.setFontSize(11);
@@ -63,15 +70,16 @@ export async function generatePDF({
   doc.text('Nøkkeltall', margin, y);
   y += 5;
 
-  const kpiData = [
-    ['Total BRA',     fmtM2(totBRA),  'P-ROM + S-ROM'],
-    ['P-ROM',         fmtM2(totBRAi), 'Primærareal'],
-    ['S-ROM',         fmtM2(totBRAe + totKL + totBRAb), 'Sekundærareal'],
-    ['TBA',           fmtM2(totTBA),  'Terrasse/balkong areal'],
-    ['BTA',           fmtM2(totBTA),  'Bruttoareal (inkl. vegger)'],
-    ['BYA',           fmtM2(totalBYA),'Bebygd areal inkl. parkering'],
-    ['%-BYA',         tomteAreal > 0 ? `${((totalBYA/tomteAreal)*100).toFixed(1)} %` : '—', 'Utnyttelsesgrad'],
-  ];
+  const kpiDataAll = [
+    ['Total BRA',  fmtM2(totBRA),  'P-ROM + S-ROM'],
+    ['P-ROM',      fmtM2(totBRAi), 'Primaeareal'],
+    ['S-ROM',      fmtM2(totBRAe + totKL + totBRAb), 'Sekundaerareal'],
+    totTBA > 0 ? ['TBA', fmtM2(totTBA), 'Terrasse/balkong areal'] : null,
+    ['BTA',        fmtM2(totBTA),  'Bruttoareal (inkl. vegger)'],
+    ['BYA',        fmtM2(totalBYA),'Bebygd areal inkl. parkering'],
+    tomteAreal > 0 ? ['%-BYA', `${((totalBYA/tomteAreal)*100).toFixed(1)} %`, 'Utnyttelsesgrad'] : null,
+  ].filter(Boolean);
+  const kpiData = kpiDataAll;
 
   autoTable(doc, {
     startY: y,
@@ -152,23 +160,22 @@ export async function generatePDF({
     y = doc.lastAutoTable.finalY + 6;
   }
 
-  // ─── BYA-oversikt ───────────────────────────────────────────────────────
-  checkSpace(15);
-  doc.setFontSize(11); doc.setFont('helvetica', 'bold');
-  doc.text('BYA — Bebygd areal', margin, y); y += 5;
-
+  // ─── BYA-oversikt (kun hvis data finnes) ────────────────────────────────
   const byaTableRows = (bya || []).map(r => {
     const { bya: b } = byaBYA(r.l, r.b);
-    return [r.type || '—', `${pf(r.l).toFixed(2)} × ${pf(r.b).toFixed(2)}`, fmtM2(b), '100 %'];
+    return [r.type || '', `${pf(r.l).toFixed(2)} x ${pf(r.b).toFixed(2)}`, fmtM2(b), '100 %'];
   });
 
   const pkRows = [];
   const n = v => Math.max(0, Math.round(pf(v)));
-  if (n(parkering?.stdUte))     pkRows.push([`Utendørs parkering (${n(parkering.stdUte)} pl.)`, `18 m²/pl.`, fmtM2(n(parkering.stdUte)*PARK_SURFACE_M2), '100 %']);
-  if (n(parkering?.stdGarasje)) pkRows.push([`Garasjeplass (${n(parkering.stdGarasje)} pl.)`, `25 m²/pl.`, fmtM2(n(parkering.stdGarasje)*PARK_GARAGE_M2), '100 %']);
-  if (n(parkering?.hc))         pkRows.push([`HC-plass (${n(parkering.hc)} pl.)`, `27 m²/pl.`, fmtM2(n(parkering.hc)*PARK_HC_M2), '100 %']);
+  if (n(parkering?.stdUte))     pkRows.push([`Utendors parkering (${n(parkering.stdUte)} pl.)`, `18 m2/pl.`, fmtM2(n(parkering.stdUte)*PARK_SURFACE_M2), '100 %']);
+  if (n(parkering?.stdGarasje)) pkRows.push([`Garasjeplass (${n(parkering.stdGarasje)} pl.)`,   `25 m2/pl.`, fmtM2(n(parkering.stdGarasje)*PARK_GARAGE_M2), '100 %']);
+  if (n(parkering?.hc))         pkRows.push([`HC-plass (${n(parkering.hc)} pl.)`,                `27 m2/pl.`, fmtM2(n(parkering.hc)*PARK_HC_M2), '100 %']);
 
   if (byaTableRows.length > 0 || pkRows.length > 0) {
+    checkSpace(15);
+    doc.setFontSize(11); doc.setFont('helvetica', 'bold');
+    doc.text('BYA - Bebygd areal', margin, y); y += 5;
     autoTable(doc, {
       startY: y,
       head: [['Tiltak/type', 'Dimensjoner', 'BYA', 'Faktor']],
@@ -218,22 +225,24 @@ export async function generatePDF({
   const ugMaksN2 = pf(ugMaks);
 
   const summaryRows = [
-    ['Tomteareal', ta > 0 ? `${ta.toFixed(0)} m²` : '—', ''],
-    ['Maksimum tillatt utnyttelse', ugMaksN2 > 0 ? `${ugMaksN2.toFixed(1)} %` : '—', 'Fra reguleringsplan'],
-    ['Faktisk utnyttelsesgrad (%-BYA)', pctBYA !== null ? `${pctBYA.toFixed(1)} %` : '—', ta > 0 ? 'Total BYA / Tomteareal × 100' : 'Oppgi tomteareal i U-grad-siden'],
-  ];
+    ta > 0           ? ['Tomteareal',                    `${ta.toFixed(0)} m2`,          ''] : null,
+    ugMaksN2 > 0     ? ['Maksimum tillatt utnyttelse',   `${ugMaksN2.toFixed(1)} %`,     'Fra reguleringsplan'] : null,
+    pctBYA !== null  ? ['Faktisk utnyttelsesgrad (%-BYA)', `${pctBYA.toFixed(1)} %`,     'Total BYA / Tomteareal x 100'] : null,
+  ].filter(Boolean);
 
-  autoTable(doc, {
-    startY: y,
-    head: [['Parameter', 'Verdi', 'Merknad']],
-    body: summaryRows,
-    margin: { left: margin, right: margin },
-    headStyles: { fillColor: [16, 185, 129], textColor: 255, fontStyle: 'bold', fontSize: 9 },
-    bodyStyles: { fontSize: 9 },
-    alternateRowStyles: { fillColor: [236, 253, 245] },
-    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 75 }, 1: { cellWidth: 35 }, 2: { cellWidth: 'auto' } },
-  });
-  y = doc.lastAutoTable.finalY + 6;
+  if (summaryRows.length > 0) {
+    autoTable(doc, {
+      startY: y,
+      head: [['Parameter', 'Verdi', 'Merknad']],
+      body: summaryRows,
+      margin: { left: margin, right: margin },
+      headStyles: { fillColor: [16, 185, 129], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+      bodyStyles: { fontSize: 9 },
+      alternateRowStyles: { fillColor: [236, 253, 245] },
+      columnStyles: { 0: { fontStyle: 'bold', cellWidth: 75 }, 1: { cellWidth: 35 }, 2: { cellWidth: 'auto' } },
+    });
+    y = doc.lastAutoTable.finalY + 6;
+  }
 
   // ─── Sidenumre ──────────────────────────────────────────────────────────
   const pageCount = doc.internal.getNumberOfPages();

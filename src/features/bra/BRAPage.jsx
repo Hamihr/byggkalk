@@ -39,10 +39,10 @@ export const BRAPage = memo(function BRAPage({
 
       {/* KPI-kort */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <KPI label="Total BRA" value={totBRA > 0 ? totBRA.toFixed(2) : '—'} unit="m²" color="text-blue-600" />
-        <KPI label="P-ROM" value={totPROM > 0 ? totPROM.toFixed(2) : '—'} unit="m²" color="text-green-600" sub="Primærareal" />
-        <KPI label="S-ROM" value={totSROM > 0 ? totSROM.toFixed(2) : '—'} unit="m²" color="text-purple-600" sub="Sekundærareal" />
-        <KPI label="BTA" value={totBTA > 0 ? totBTA.toFixed(2) : '—'} unit="m²" color="text-gray-600" sub="Inkl. vegger" />
+        <KPI label="Total BRA" value={totBRA > 0 ? totBRA.toFixed(2) : ''} unit="m²" color="text-blue-600" />
+        <KPI label="P-ROM" value={totPROM > 0 ? totPROM.toFixed(2) : ''} unit="m²" color="text-green-600" sub="Primærareal" />
+        <KPI label="S-ROM" value={totSROM > 0 ? totSROM.toFixed(2) : ''} unit="m²" color="text-purple-600" sub="Sekundærareal" />
+        <KPI label="BTA" value={totBTA > 0 ? totBTA.toFixed(2) : ''} unit="m²" color="text-gray-600" sub="Inkl. vegger" />
       </div>
 
       {/* P-ROM / S-ROM info */}

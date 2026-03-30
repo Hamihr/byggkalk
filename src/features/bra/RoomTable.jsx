@@ -108,7 +108,7 @@ const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelet
         )}
 
         <div className="text-right text-sm font-bold text-blue-700 pt-1">
-          {bra > 0 ? bra.toFixed(2) : '—'}
+          {bra > 0 ? bra.toFixed(2) : ''}
         </div>
 
         <button onClick={() => onDelete(row.id)} disabled={!canDelete}
@@ -146,7 +146,7 @@ const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelet
           </div>
         </div>
         <div className="text-right text-sm font-bold text-blue-700 mt-2">
-          BRA: {bra > 0 ? `${bra.toFixed(2)} m²` : '—'}
+          BRA: {bra > 0 ? `${bra.toFixed(2)} m²` : ''}
         </div>
       </div>
 
@@ -185,7 +185,7 @@ export const RoomTable = memo(function RoomTable({
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
         <h3 className="text-sm font-semibold text-gray-700">{label}</h3>
         <span className="text-sm font-bold text-blue-700">
-          {total > 0 ? `${total.toFixed(2)} m²` : '—'}
+          {total > 0 ? `${total.toFixed(2)} m²` : ''}
         </span>
       </div>
 
