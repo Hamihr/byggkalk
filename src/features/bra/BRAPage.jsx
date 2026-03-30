@@ -59,13 +59,25 @@ export const BRAPage = memo(function BRAPage({
         rows={rI} types={ROM_I}
         onCommit={commitRI} onDelete={deleteRI} onAdd={addRI}
         showHeight showFloor
+        allowRomKlasseEdit={true}
+        helpContent={
+          <>
+            <p className="font-semibold text-blue-700 mb-1">Huskeregler NS 3940 - BRA</p>
+            <p><span className="font-semibold">Mål:</span> Tas fra innsiden av yttervegg.</p>
+            <p><span className="font-semibold">Takhøyde:</span> Areal med takhøyde under 1,90 m medregnes kun 0,60 m utenfor 1,90 m-linjen.</p>
+            <p><span className="font-semibold">Sjakter og trapper:</span> Åpninger for trapper og sjakter trekkes fra i hver etasje.</p>
+            <p><span className="font-semibold">Kjellerrom:</span> Rommet må ha gjennomsnittlig takhøyde på min. 1,9 m for å være måleverdig. For P-ROM må rommet i tillegg oppfylle krav til dagslys og ventilasjon (TEK17).</p>
+            <p><span className="font-semibold">P-ROM / S-ROM:</span> Kun redigerbart i BRA-i - sett riktig klasse per rom.</p>
+          </>
+        }
       />
 
       <RoomTable
-        label="BRA-b — Innglassede balkonger / terrasser"
+        label="BRA-b — Innglassede balkonger og terrasser"
         rows={rB} types={ROM_B}
         onCommit={commitRB} onDelete={deleteRB} onAdd={addRB}
         showHeight={false} showFloor
+        allowRomKlasseEdit={false} fixedRomKlasse="S-ROM"
       />
 
       <RoomTable
@@ -73,13 +85,15 @@ export const BRAPage = memo(function BRAPage({
         rows={rE} types={ROM_E}
         onCommit={commitRE} onDelete={deleteRE} onAdd={addRE}
         showHeight={false} showFloor
+        allowRomKlasseEdit={false} fixedRomKlasse="S-ROM"
       />
 
       <RoomTable
-        label="Kjeller og Loft"
+        label="Kjeller og Loft — Tekniske arealer og boder"
         rows={kl} types={ROM_KL}
         onCommit={commitKL} onDelete={deleteKL} onAdd={addKL}
         showHeight showFloor
+        allowRomKlasseEdit={false} fixedRomKlasse="S-ROM"
       />
 
       <RoomTable
@@ -87,12 +101,13 @@ export const BRAPage = memo(function BRAPage({
         rows={tba} types={ROM_TBA}
         onCommit={commitTBA} onDelete={deleteTBA} onAdd={addTBA}
         showHeight={false} showFloor={false}
+        allowRomKlasseEdit={false} fixedRomKlasse="TBA"
       />
 
       {totTBA > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
           <span className="font-semibold">TBA: {totTBA.toFixed(2)} m²</span>
-          {' '}— Terrasse- og balkong areal inngår ikke i BRA, men oppgis separat ved salg og taksering (NS 3940:2023).
+          {' '}- Terrasse- og balkongareal inngår ikke i BRA, men oppgis separat ved salg og taksering (NS 3940:2023).
         </div>
       )}
     </div>

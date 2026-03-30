@@ -12,6 +12,7 @@ import { RomoversiktPage } from './features/romoversikt/RomoversiktPage.jsx';
 import { RapportPage } from './features/rapport/RapportPage.jsx';
 import { ReglerPage } from './features/regler/ReglerPage.jsx';
 import { OmPage } from './features/om/OmPage.jsx';
+import { LandingPage } from './features/landing/LandingPage.jsx';
 
 import { calcBraForRows } from './features/bra/utils/braCalc.js';
 import { calcExtraBYA, calcByaFromAllRows } from './features/bya/utils/byaCalc.js';
@@ -111,9 +112,14 @@ const PageDash = memo(function PageDash({ go, totBRA, totalBYA, tomteAreal, pros
 
 // ─── App ─────────────────────────────────────────────────────────────────────
 export default function App() {
+  const [showLanding, setShowLanding] = useState(true);
   const [tab, setTab] = useState('dash');
   const [mobNav, setMobNav] = useState(false);
   const isMobile = useIsMobile();
+
+  if (showLanding) {
+    return <LandingPage onStart={() => setShowLanding(false)} />;
+  }
 
   const {
     projects, activeId, activeProject,

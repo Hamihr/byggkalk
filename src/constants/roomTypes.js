@@ -18,7 +18,7 @@ export const ROM_TBA = ['Åpen balkong','Åpen terrasse','Takterrasse','Altan','
 
 export const ROM_KL = ['Kjeller','Loft'];
 
-export const ETASJER = ['1. etasje','2. etasje','3. etasje','Kjeller','Loft'];
+export const ETASJER = ['1. etasje','2. etasje','3. etasje','4. etasje','U-etasje','Kjeller','Loft'];
 
 export const ENHETER = ['Felles','Enhet A','Enhet B','Enhet C'];
 

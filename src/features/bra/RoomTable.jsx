@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useMemo } from 'react';
+import { memo, useState, useEffect, useMemo, useRef } from 'react';
 import { pf } from '../../shared/utils/pf.js';
 import { validateLength, validateHeight } from '../../shared/utils/validation.js';
 import { InlineError, inputCls } from '../../shared/components/ui/InlineError.jsx';
@@ -10,8 +10,40 @@ import { ETASJER, ENHETER, VARIG_OPPHOLD, IKKE_VARIG } from '../../constants/roo
 const P_ROM_BADGE = 'bg-blue-100 text-blue-700';
 const S_ROM_BADGE = 'bg-gray-100 text-gray-600';
 
+function HelpButton({ content }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    if (open) document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center hover:bg-blue-200 transition-colors flex-shrink-0"
+        title="Hjelp"
+      >?</button>
+      {open && (
+        <div className="absolute left-0 top-7 z-20 w-72 bg-white border border-blue-200 rounded-xl shadow-lg p-3 text-xs text-gray-700 space-y-2">
+          {content}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Enkelt rom-rad ──────────────────────────────────────────────────────────
-const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelete, showHeight, showFloor }) {
+const RomKlasseBadge = ({ klasse }) => (
+  <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${klasse === 'P-ROM' ? P_ROM_BADGE + ' border-blue-200' : S_ROM_BADGE + ' border-gray-200'}`}>
+    {klasse}
+  </span>
+);
+
+const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelete, showHeight, showFloor, allowRomKlasseEdit = false, fixedRomKlasse }) {
   const [tp,  setTp]  = useState(row.type);
   const [lt,  setLt]  = useState(row.l);
   const [bt,  setBt]  = useState(row.b);
@@ -67,11 +99,15 @@ const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelet
             className="input-field text-xs py-1.5">
             {types.map(t => <option key={t}>{t}</option>)}
           </select>
-          <select value={romKlasse} onChange={e => { setRomKlasse(e.target.value); emit({ romKlasse: e.target.value }); }}
-            className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${romKlasse === 'P-ROM' ? P_ROM_BADGE + ' border-blue-200' : S_ROM_BADGE + ' border-gray-200'}`}>
-            <option value="P-ROM">P-ROM</option>
-            <option value="S-ROM">S-ROM</option>
-          </select>
+          {allowRomKlasseEdit ? (
+            <select value={romKlasse} onChange={e => { setRomKlasse(e.target.value); emit({ romKlasse: e.target.value }); }}
+              className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${romKlasse === 'P-ROM' ? P_ROM_BADGE + ' border-blue-200' : S_ROM_BADGE + ' border-gray-200'}`}>
+              <option value="P-ROM">P-ROM</option>
+              <option value="S-ROM">S-ROM</option>
+            </select>
+          ) : (
+            <RomKlasseBadge klasse={fixedRomKlasse || 'S-ROM'} />
+          )}
         </div>
 
         {showFloor && (
@@ -122,11 +158,15 @@ const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelet
             <select value={tp} onChange={e => handleTypeChange(e.target.value)} className="input-field text-xs py-1.5">
               {types.map(t => <option key={t}>{t}</option>)}
             </select>
-            <select value={romKlasse} onChange={e => { setRomKlasse(e.target.value); emit({ romKlasse: e.target.value }); }}
-              className={`text-[10px] px-1.5 py-0.5 rounded border font-medium w-fit ${romKlasse === 'P-ROM' ? P_ROM_BADGE + ' border-blue-200' : S_ROM_BADGE + ' border-gray-200'}`}>
-              <option value="P-ROM">P-ROM</option>
-              <option value="S-ROM">S-ROM</option>
-            </select>
+            {allowRomKlasseEdit ? (
+              <select value={romKlasse} onChange={e => { setRomKlasse(e.target.value); emit({ romKlasse: e.target.value }); }}
+                className={`text-[10px] px-1.5 py-0.5 rounded border font-medium w-fit ${romKlasse === 'P-ROM' ? P_ROM_BADGE + ' border-blue-200' : S_ROM_BADGE + ' border-gray-200'}`}>
+                <option value="P-ROM">P-ROM</option>
+                <option value="S-ROM">S-ROM</option>
+              </select>
+            ) : (
+              <RomKlasseBadge klasse={fixedRomKlasse || 'S-ROM'} />
+            )}
           </div>
           <button onClick={() => onDelete(row.id)} disabled={!canDelete}
             className="text-gray-300 hover:text-red-500 disabled:opacity-30 text-xl">×</button>
@@ -168,6 +208,7 @@ const RoomRow = memo(function RoomRow({ row, types, onCommit, onDelete, canDelet
 // ─── Tabell-komponent ────────────────────────────────────────────────────────
 export const RoomTable = memo(function RoomTable({
   rows, onCommit, onDelete, onAdd, types, label, showHeight = false, showFloor = false,
+  allowRomKlasseEdit = false, fixedRomKlasse, helpContent,
 }) {
   const total = useMemo(() => rows.reduce((s, r) => s + roomBraNet(r), 0), [rows]);
 
@@ -183,7 +224,10 @@ export const RoomTable = memo(function RoomTable({
     <div className="card overflow-hidden mb-5">
       {/* Tabellhode */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
-        <h3 className="text-sm font-semibold text-gray-700">{label}</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-gray-700">{label}</h3>
+          {helpContent && <HelpButton content={helpContent} />}
+        </div>
         <span className="text-sm font-bold text-blue-700">
           {total > 0 ? `${total.toFixed(2)} m²` : ''}
         </span>
@@ -209,6 +253,8 @@ export const RoomTable = memo(function RoomTable({
             onCommit={onCommit} onDelete={onDelete}
             canDelete={rows.length > 1}
             showHeight={showHeight} showFloor={showFloor}
+            allowRomKlasseEdit={allowRomKlasseEdit}
+            fixedRomKlasse={fixedRomKlasse}
           />
         ))
       )}
