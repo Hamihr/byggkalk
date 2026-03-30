@@ -18,6 +18,7 @@ export async function generatePDF({
   totBYA, parkBYA, totalBYA,
   totBTA, totKVA,
   ugrad, ugOk, ugMaksN,
+  ugMaks,
   tomteAreal,
   rI, rB, rE, kl, tba, bya,
   parkering,
@@ -83,24 +84,6 @@ export async function generatePDF({
     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 40 }, 1: { cellWidth: 35 }, 2: { cellWidth: 'auto' } },
   });
   y = doc.lastAutoTable.finalY + 8;
-
-  // ─── %-BYA avrundingsadvarsel ───────────────────────────────────────────
-  if (tomteAreal > 0) {
-    const pctBYA = (totalBYA / tomteAreal) * 100;
-    const isWhole = Number.isInteger(Math.round(pctBYA * 10) / 10);
-    if (!isWhole || pctBYA % 1 !== 0) {
-      checkSpace(12);
-      doc.setFontSize(8);
-      doc.setTextColor(180, 80, 0);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`⚠ %-BYA = ${pctBYA.toFixed(1)} % — angis i hele tall i byggesøknad.`, margin, y);
-      y += 4;
-      doc.setFont('helvetica', 'normal');
-      doc.text(`${pctBYA.toFixed(1)} % kan ikke rundes ned til ${Math.floor(pctBYA)} % dersom dette overskrider reguleringsplanens grense.`, margin, y);
-      y += 7;
-      doc.setTextColor(30, 30, 30);
-    }
-  }
 
   // ─── Romoversikt tabell (BRA-i) ─────────────────────────────────────────
   checkSpace(15);
@@ -224,6 +207,33 @@ export async function generatePDF({
     });
     y = doc.lastAutoTable.finalY + 6;
   }
+
+  // ─── Oppsummering utnyttelse ────────────────────────────────────────────
+  checkSpace(30);
+  doc.setFontSize(11); doc.setFont('helvetica', 'bold');
+  doc.text('Oppsummering — Utnyttelsesgrad', margin, y); y += 5;
+
+  const ta = pf(tomteAreal);
+  const pctBYA = ta > 0 ? (totalBYA / ta) * 100 : null;
+  const ugMaksN2 = pf(ugMaks);
+
+  const summaryRows = [
+    ['Tomteareal', ta > 0 ? `${ta.toFixed(0)} m²` : '—', ''],
+    ['Maksimum tillatt utnyttelse', ugMaksN2 > 0 ? `${ugMaksN2.toFixed(1)} %` : '—', 'Fra reguleringsplan'],
+    ['Faktisk utnyttelsesgrad (%-BYA)', pctBYA !== null ? `${pctBYA.toFixed(1)} %` : '—', ta > 0 ? 'Total BYA / Tomteareal × 100' : 'Oppgi tomteareal i U-grad-siden'],
+  ];
+
+  autoTable(doc, {
+    startY: y,
+    head: [['Parameter', 'Verdi', 'Merknad']],
+    body: summaryRows,
+    margin: { left: margin, right: margin },
+    headStyles: { fillColor: [16, 185, 129], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+    bodyStyles: { fontSize: 9 },
+    alternateRowStyles: { fillColor: [236, 253, 245] },
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 75 }, 1: { cellWidth: 35 }, 2: { cellWidth: 'auto' } },
+  });
+  y = doc.lastAutoTable.finalY + 6;
 
   // ─── Sidenumre ──────────────────────────────────────────────────────────
   const pageCount = doc.internal.getNumberOfPages();

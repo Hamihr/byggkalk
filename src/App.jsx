@@ -98,6 +98,7 @@ export default function App() {
     ugType, setUgType,
     ugMan, setUgMan,
     ugMaks, setUgMaks,
+    adresse, setAdresse,
     lastSaved,
     switchProject, addProject, renameProject, deleteProject,
     commitRI, commitRB, commitRE, commitKL, commitTBA, commitBYA,
@@ -159,8 +160,10 @@ export default function App() {
         return (
           <RapportPage
             prosjekt={activeProject?.name}
-            adresse={activeProject?.adresse}
+            adresse={adresse}
+            setAdresse={setAdresse}
             tiltakshaver={activeProject?.tiltakshaver}
+            ugMaks={ugMaks}
             rI={rI} rB={rB} rE={rE} kl={kl} tba={tba}
             bya={bya}
             parkering={parkering}

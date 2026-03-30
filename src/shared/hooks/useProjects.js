@@ -58,6 +58,7 @@ export function useProjects() {
   const [ugType,     setUgType]     = useState(activeProject?.ugType    || 'pctbya');
   const [ugMan,      setUgMan]      = useState(activeProject?.ugMan     || '');
   const [ugMaks,     setUgMaks]     = useState(activeProject?.ugMaks    || '');
+  const [adresse,    setAdresse]    = useState(activeProject?.adresse   || '');
   const [yttervegg,  setYttervegg]  = useState(activeProject?.yttervegg || '');
   const [innervegg,  setInnervegg]  = useState(activeProject?.innervegg || '');
   const [bodInput,   setBodInput]   = useState(activeProject?.bodInput  || '');
@@ -69,7 +70,7 @@ export function useProjects() {
       setProjectsRaw(prev => {
         const updated = prev.map(p =>
           p.id === activeId
-            ? { ...p, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, yttervegg, innervegg, bodInput }
+            ? { ...p, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput }
             : p
         );
         saveProjects(updated);
@@ -79,14 +80,14 @@ export function useProjects() {
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, activeId, yttervegg, innervegg, bodInput]);
+  }, [rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, activeId, yttervegg, innervegg, bodInput]);
 
   // ─── Prosjektbytte ───────────────────────────────────────────────────────
   const switchProject = useCallback((id) => {
     setProjectsRaw(prev => {
       const updated = prev.map(p =>
         p.id === activeId
-          ? { ...p, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, yttervegg, innervegg, bodInput }
+          ? { ...p, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput }
           : p
       );
       saveProjects(updated);
@@ -103,6 +104,7 @@ export function useProjects() {
         setUgType(target.ugType || 'pctbya');
         setUgMan(target.ugMan || '');
         setUgMaks(target.ugMaks || '');
+        setAdresse(target.adresse || '');
         setYttervegg(target.yttervegg || '');
         setInnervegg(target.innervegg || '');
         setBodInput(target.bodInput || '');
@@ -111,7 +113,7 @@ export function useProjects() {
       setActiveIdRaw(id);
       return updated;
     });
-  }, [activeId, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, yttervegg, innervegg, bodInput]);
+  }, [activeId, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput]);
 
   const addProject = useCallback(() => {
     const name = window.prompt('Navn på nytt prosjekt:', 'Nytt prosjekt');
@@ -196,6 +198,7 @@ export function useProjects() {
     ugType, setUgType,
     ugMan, setUgMan,
     ugMaks, setUgMaks,
+    adresse, setAdresse,
     yttervegg, setYttervegg,
     innervegg, setInnervegg,
     bodInput, setBodInput,

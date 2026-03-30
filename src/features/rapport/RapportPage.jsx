@@ -1,17 +1,19 @@
 import { memo, useState, useMemo } from 'react';
 import { KPI } from '../../shared/components/ui/Card.jsx';
+import { inputCls } from '../../shared/components/ui/InlineError.jsx';
 import { pf } from '../../shared/utils/pf.js';
 import { calcBraForRows, roomGrossArea } from '../bra/utils/braCalc.js';
 import { calcParkBYA } from '../../constants/norms.js';
 
 export const RapportPage = memo(function RapportPage({
-  prosjekt, adresse, tiltakshaver,
+  prosjekt, adresse, setAdresse, tiltakshaver,
   rI, rB, rE, kl, tba,
   bya,
   parkering,
   totBYABygg, parkBYA, totalBYA,
   tomteAreal,
   gesims,
+  ugMaks,
 }) {
   const [loading, setLoading] = useState(null); // 'pdf' | 'excel' | null
 
@@ -37,7 +39,7 @@ export const RapportPage = memo(function RapportPage({
   const pctBYA = ta > 0 ? (totalBYA / ta) * 100 : null;
 
   const exportData = {
-    prosjekt, adresse, tiltakshaver,
+    prosjekt, adresse, tiltakshaver, ugMaks,
     totBRA, totBRAi, totBRAb, totBRAe, totKL, totTBA,
     totBYA: totBYABygg, parkBYA, totalBYA,
     totBTA,
@@ -84,6 +86,19 @@ export const RapportPage = memo(function RapportPage({
       <div>
         <h2 className="text-xl font-bold text-gray-900 mb-1">Rapport og eksport</h2>
         <p className="text-sm text-gray-500">Last ned beregningsrapport som PDF eller Excel</p>
+      </div>
+
+      {/* Prosjektadresse */}
+      <div className="card p-4">
+        <label className="block text-xs font-semibold text-gray-600 mb-1">Prosjektadresse</label>
+        <input
+          type="text"
+          value={adresse}
+          onChange={e => setAdresse(e.target.value)}
+          placeholder="F.eks. Storgata 1, 0155 Oslo"
+          className={inputCls(null, 'w-full')}
+        />
+        <p className="text-[10px] text-gray-400 mt-1">Inkluderes i PDF-rapporten under prosjektinfo.</p>
       </div>
 
       {/* Oppsummering KPI */}

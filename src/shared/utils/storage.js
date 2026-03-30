@@ -87,6 +87,7 @@ export function emptyProject(name = 'Nytt prosjekt') {
     ugType:  'pctbya',
     ugMan:   '',
     ugMaks:  '',
+    adresse: '',
     yttervegg: '',
     innervegg:  '',
     bodInput:   '',
