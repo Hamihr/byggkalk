@@ -1,31 +1,12 @@
+// FIX: P1-5 — Lokal normalizeWalls og resizeWalls er fjernet.
+// Importeres fra braCalc.js som 'Single Source of Truth'.
+// DIRECTIONS-arrayen er erstattet med WALL_NAMES fra constants/roomTypes.js.
 import { memo } from 'react';
-import { WALL_TYPES, ROOM_MAX_WALLS } from '../../constants/roomTypes.js';
+import { WALL_TYPES, ROOM_MAX_WALLS, WALL_NAMES } from '../../constants/roomTypes.js';
+import { normalizeWalls, resizeWalls } from '../../features/bra/utils/braCalc.js';
 
-const DIRECTIONS = ['Nord', 'Øst', 'Sør', 'Vest', 'Vegg 5', 'Vegg 6', 'Vegg 7', 'Vegg 8'];
-
-function normalizeWalls(row) {
-  const wallCount = Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row?.wallCount) || 4));
-  const source = Array.isArray(row?.walls) ? row.walls : [];
-  return Array.from({ length: wallCount }, (_, idx) => {
-    const prev = source[idx] || {};
-    return {
-      id:        prev.id        || `w${idx + 1}`,
-      label:     prev.label     || DIRECTIONS[idx] || `Vegg ${idx + 1}`,
-      type:      prev.type === 'Yttervegg' ? 'Yttervegg' : 'Innervegg',
-      thickness: prev.thickness ?? '',
-    };
-  });
-}
-
-function resizeWalls(row, nextCount) {
-  const count = Math.max(1, Math.min(ROOM_MAX_WALLS, Number(nextCount) || 4));
-  const current = normalizeWalls(row);
-  return Array.from({ length: count }, (_, idx) => ({
-    ...(current[idx] || { id: `w${idx + 1}`, type: idx < 4 ? 'Yttervegg' : 'Innervegg', thickness: '' }),
-    id:    (current[idx]?.id) || `w${idx + 1}`,
-    label: current[idx]?.label || DIRECTIONS[idx] || `Vegg ${idx + 1}`,
-  }));
-}
+// Re-eksporterer slik at eksisterende import i RoomTable.jsx fungerer uendret
+export { normalizeWalls, resizeWalls };
 
 export const WallEditorInline = memo(function WallEditorInline({ row, onChange }) {
   const wallCount = Math.max(1, Math.min(ROOM_MAX_WALLS, Number(row?.wallCount) || 4));
@@ -59,7 +40,7 @@ export const WallEditorInline = memo(function WallEditorInline({ row, onChange }
               }}
               className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-gray-50 font-medium text-gray-700"
             >
-              {DIRECTIONS.map(d => <option key={d} value={d}>{d}</option>)}
+              {WALL_NAMES.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
             {/* Veggtype */}
             <select
@@ -93,5 +74,3 @@ export const WallEditorInline = memo(function WallEditorInline({ row, onChange }
     </div>
   );
 });
-
-export { normalizeWalls, resizeWalls };

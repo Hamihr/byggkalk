@@ -1,19 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { loadProjects, saveProjects, loadActiveId, saveActiveId, emptyProject } from '../utils/storage.js';
 import { classifyRomType, emptyParkering } from '../../constants/norms.js';
-import { ETASJER, WALL_NAMES } from '../../constants/roomTypes.js';
+import { ETASJER } from '../../constants/roomTypes.js';
+// FIX: P1-5 — bruker buildDefaultWalls fra braCalc.js som 'Single Source of Truth'
+import { buildDefaultWalls } from '../../features/bra/utils/braCalc.js';
 
 let _ctr = 1;
 const stableId = () => 'r' + (_ctr++);
-
-function buildDefaultWalls(count = 4) {
-  return Array.from({ length: Math.max(1, Math.min(8, Number(count) || 4)) }, (_, idx) => ({
-    id: `w${idx + 1}`,
-    label: WALL_NAMES[idx] || `Vegg ${idx + 1}`,
-    type: idx < 4 ? 'Yttervegg' : 'Innervegg',
-    thickness: '',
-  }));
-}
 
 function makeNewRoom(type, romKlasse) {
   return {
@@ -54,6 +47,8 @@ export function useProjects() {
   const [tba, setTBA] = useState(activeProject?.tba || []);
   const [bya, setBya] = useState(activeProject?.bya || []);
   const [parkering,  setParkering]  = useState(activeProject?.parkering || emptyParkering());
+  const [kjellerBYA, setKjellerBYA] = useState(activeProject?.kjellerBYA || { enabled: false, l: '', b: '' });
+  const [byaMode,    setByaMode]    = useState(activeProject?.byaMode    || 'manual');
   const [tomte,      setTomte]      = useState(activeProject?.tomte     || '');
   const [ugType,     setUgType]     = useState(activeProject?.ugType    || 'pctbya');
   const [ugMan,      setUgMan]      = useState(activeProject?.ugMan     || '');
@@ -70,7 +65,7 @@ export function useProjects() {
       setProjectsRaw(prev => {
         const updated = prev.map(p =>
           p.id === activeId
-            ? { ...p, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput }
+            ? { ...p, rI, rB, rE, kl, tba, bya, parkering, kjellerBYA, byaMode, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput }
             : p
         );
         saveProjects(updated);
@@ -80,14 +75,14 @@ export function useProjects() {
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, activeId, yttervegg, innervegg, bodInput]);
+  }, [rI, rB, rE, kl, tba, bya, parkering, kjellerBYA, byaMode, tomte, ugType, ugMan, ugMaks, adresse, activeId, yttervegg, innervegg, bodInput]);
 
   // ─── Prosjektbytte ───────────────────────────────────────────────────────
   const switchProject = useCallback((id) => {
     setProjectsRaw(prev => {
       const updated = prev.map(p =>
         p.id === activeId
-          ? { ...p, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput }
+          ? { ...p, rI, rB, rE, kl, tba, bya, parkering, kjellerBYA, byaMode, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput }
           : p
       );
       saveProjects(updated);
@@ -100,6 +95,8 @@ export function useProjects() {
         setTBA(target.tba || []);
         setBya(target.bya || []);
         setParkering(target.parkering || emptyParkering());
+        setKjellerBYA(target.kjellerBYA || { enabled: false, l: '', b: '' });
+        setByaMode(target.byaMode || 'manual');
         setTomte(target.tomte || '');
         setUgType(target.ugType || 'pctbya');
         setUgMan(target.ugMan || '');
@@ -113,7 +110,7 @@ export function useProjects() {
       setActiveIdRaw(id);
       return updated;
     });
-  }, [activeId, rI, rB, rE, kl, tba, bya, parkering, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput]);
+  }, [activeId, rI, rB, rE, kl, tba, bya, parkering, kjellerBYA, tomte, ugType, ugMan, ugMaks, adresse, yttervegg, innervegg, bodInput]);
 
   const addProject = useCallback(() => {
     const name = window.prompt('Navn på nytt prosjekt:', 'Nytt prosjekt');
@@ -135,19 +132,21 @@ export function useProjects() {
     });
   }, []);
 
+  // FIX: P1-1 — window.confirm og switchProject er fjernet fra setProjectsRaw-updateren.
+  // State-updatere skal være rene funksjoner uten side effects (React strict mode).
   const deleteProject = useCallback((id) => {
+    if (projects.length <= 1) return;
+    if (!window.confirm('Slett prosjektet?')) return;
     setProjectsRaw(prev => {
-      if (prev.length <= 1) return prev;
-      if (!window.confirm('Slett prosjektet?')) return prev;
       const updated = prev.filter(p => p.id !== id);
       saveProjects(updated);
-      if (id === activeId) {
-        const next = updated[0];
-        switchProject(next.id);
-      }
       return updated;
     });
-  }, [activeId, switchProject]);
+    if (id === activeId) {
+      const next = projects.find(p => p.id !== id);
+      if (next) switchProject(next.id);
+    }
+  }, [projects, activeId, switchProject]);
 
   // ─── Commit-funksjoner ───────────────────────────────────────────────────
   const makeCommit = (setter) => (id, type, l, b, v, h, etasje, unit, extra = {}) => {
@@ -176,9 +175,11 @@ export function useProjects() {
   const deleteBYA = useCallback(makeDelete(setBya), []);
 
   // ─── Add-funksjoner ──────────────────────────────────────────────────────
-  const addRI  = useCallback(() => setRI(prev => [...prev, makeNewRoom('Stue', 'P-ROM')]), []);
-  const addRB  = useCallback(() => setRB(prev => [...prev, makeNewRoom('Innglasset balkong', 'P-ROM')]), []);
-  const addRE  = useCallback(() => setRE(prev => [...prev, makeNewRoom('Bod', 'S-ROM')]), []);
+  const addRI  = useCallback((etasje) => setRI(prev => [...prev, { ...makeNewRoom('Stue', 'P-ROM'), etasje: etasje || ETASJER[0] }]), []);
+  // FIX: Avvik 7 — BRA-b standardklasse endret fra 'P-ROM' til 'S-ROM'.
+  // BRA-b er en egen arealkategori (AREAL-3 i NS 3940:2023) og teller ikke som P-ROM.
+  const addRB  = useCallback((etasje) => setRB(prev => [...prev, { ...makeNewRoom('Innglasset balkong', 'S-ROM'), etasje: etasje || ETASJER[0] }]), []);
+  const addRE  = useCallback((etasje) => setRE(prev => [...prev, { ...makeNewRoom('Bod', 'S-ROM'), etasje: etasje || ETASJER[0] }]), []);
   const addKL  = useCallback(() => setKL(prev => [...prev, makeNewRoom('Kjeller', 'S-ROM')]), []);
   const addTBA = useCallback(() => setTBA(prev => [...prev, makeNewRoom('Åpen balkong', 'S-ROM')]), []);
   const addBYA = useCallback(() => setBya(prev => [...prev, {
@@ -194,6 +195,8 @@ export function useProjects() {
     projects, activeId, activeProject,
     rI, rB, rE, kl, tba, bya,
     parkering, setParkering,
+    kjellerBYA, setKjellerBYA,
+    byaMode, setByaMode,
     tomte, setTomte,
     ugType, setUgType,
     ugMan, setUgMan,

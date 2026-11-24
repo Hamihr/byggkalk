@@ -2,30 +2,132 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── Spectrum Design Tokens ───────────────────────────────────────────────── */
+:root {
+  --sp-indigo:       #777BCC;
+  --sp-indigo-soft:  rgba(119,123,204,0.10);
+  --sp-indigo-bd:    rgba(119,123,204,0.35);
+  --sp-indigo-dark:  #5a5fb8;
+  --sp-blue:         #7EADFF;
+  --sp-coral:        #DB7274;
+  --sp-coral-soft:   rgba(219,114,116,0.10);
+  --sp-peach:        #FFBD85;
+  --sp-peach-soft:   rgba(255,189,133,0.15);
+  --sp-peach-bd:     rgba(255,189,133,0.50);
+  --sp-peach-text:   #a36531;
+  --sp-ice:          #D2F0FF;
+  --sp-ice-soft:     rgba(210,240,255,0.50);
+  --sp-bg:           #fbfaf7;
+  --sp-bg-tint:      #f4f1eb;
+  --sp-text:         #131331;
+  --sp-dim:          #5a5d7e;
+  --sp-dim2:         #6e7090;
+  --sp-border:       rgba(19,19,49,0.08);
+  --sp-border-md:    rgba(19,19,49,0.14);
+  --sp-shadow:       0 20px 60px -12px rgba(119,123,204,0.18), 0 0 0 1px rgba(119,123,204,0.06);
+}
+
 @layer base {
   * { box-sizing: border-box; }
-  html { font-family: 'Inter', system-ui, sans-serif; }
-  body { margin: 0; background: #f7f9fc; }
+
+  /* ── Tastaturnavigering: synlig fokus-ring for alle interaktive elementer ── */
+  :focus-visible {
+    outline: 2px solid var(--sp-indigo);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Fjern nettleserns default outline kun når vi har vår egen */
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible),
+  input:focus:not(:focus-visible),
+  select:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  html {
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.011em;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--sp-bg);
+    background-image:
+      linear-gradient(rgba(119,123,204,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(119,123,204,0.05) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--sp-text);
+  }
+
+  /* Monospace for numbers */
+  .mono { font-family: 'JetBrains Mono', 'Fira Mono', monospace; }
+  .serif-italic { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; }
 }
 
 @layer components {
   .input-field {
-    @apply w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-900 outline-none transition-colors;
-    @apply focus:border-blue-500 focus:ring-1 focus:ring-blue-500;
+    @apply w-full px-3 py-2 text-sm border rounded-lg bg-white text-gray-900 outline-none transition-colors;
+    border-color: var(--sp-border-md);
+    color: var(--sp-text);
+  }
+  .input-field:focus {
+    border-color: var(--sp-indigo);
+    box-shadow: 0 0 0 3px var(--sp-indigo-soft);
   }
   .input-error {
-    @apply border-red-500 focus:border-red-500 focus:ring-red-500;
+    @apply border-red-400 focus:border-red-500 focus:ring-red-500;
   }
+
+  /* Primary: Spectrum indigo */
   .btn-primary {
-    @apply px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors;
+    @apply px-4 py-2 text-white text-sm font-semibold rounded-lg transition-all;
+    background: var(--sp-indigo);
+    border: none;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.3) inset, 0 8px 24px -8px rgba(119,123,204,0.45);
   }
+  .btn-primary:hover {
+    background: var(--sp-indigo-dark);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.3) inset, 0 10px 28px -8px rgba(119,123,204,0.55);
+  }
+
   .btn-secondary {
-    @apply px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors;
+    @apply px-4 py-2 text-sm font-medium rounded-lg transition-colors;
+    background: white;
+    color: var(--sp-text);
+    border: 1px solid var(--sp-border-md);
   }
+  .btn-secondary:hover {
+    background: var(--sp-ice-soft);
+    border-color: var(--sp-indigo-bd);
+  }
+
+  /* Card: warm white with indigo shadow */
   .card {
-    @apply bg-white border border-gray-200 rounded-xl shadow-sm;
+    background: #ffffff;
+    border: 1px solid var(--sp-border);
+    border-radius: 14px;
+    box-shadow: 0 2px 12px -4px rgba(119,123,204,0.10);
   }
+
   .section-title {
-    @apply text-base font-semibold text-gray-900 mb-4;
+    @apply text-base font-semibold mb-4;
+    color: var(--sp-text);
+  }
+
+  /* Spectrum chip / badge */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--sp-ice-soft);
+    border: 1px solid var(--sp-indigo-bd);
+    color: #3e4790;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 }

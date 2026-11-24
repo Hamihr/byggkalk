@@ -5,53 +5,81 @@ import { validateLength, validateArea } from '../../shared/utils/validation.js';
 import { pf } from '../../shared/utils/pf.js';
 import { minNaboavstand } from '../../constants/norms.js';
 
-// ─── %-BYA-seksjonen ──────────────────────────────────────────────────────────
-function UgradSection({ totalBYA, tomteAreal, setTomteAreal, ugType, setUgType, ugMan, setUgMan, ugMaks, setUgMaks }) {
+// ─── Utnyttelsesgrad-velger: støttede typer ───────────────────────────────────
+const UG_TYPER = [
+  { verdi: '% BYA',  etikett: '% BYA — utnyttelsesgrad (bebygd areal)',   erProsent: true,  erBYA: true  },
+  { verdi: '% BRA',  etikett: '% BRA — utnyttelsesgrad (bruksareal)',      erProsent: true,  erBYA: false },
+  { verdi: 'm² BYA', etikett: 'm² BYA — absolutt bebygd areal',            erProsent: false, erBYA: true  },
+  { verdi: 'm² BRA', etikett: 'm² BRA — absolutt bruksareal',              erProsent: false, erBYA: false },
+];
+
+// ─── Utnyttelsesgrad-seksjonen ────────────────────────────────────────────────
+function UgradSection({ totalBYA, totBRA, tomteAreal, setTomteAreal, ugType, setUgType, ugMan, setUgMan, ugMaks, setUgMaks }) {
   const [errTomt, setErrTomt] = useState(null);
   const [errMan,  setErrMan]  = useState(null);
   const [errMaks, setErrMaks] = useState(null);
 
-  const ta   = pf(tomteAreal);
-  const pct  = ta > 0 ? (totalBYA / ta) * 100 : null;
-  const maks = pf(ugMaks);
-  const man  = pf(ugMan);
+  // Normaliser ugType — fallback til '% BYA' for gamle lagrede verdier ('pctbya' e.l.)
+  const valgtType = UG_TYPER.find(u => u.verdi === ugType) ?? UG_TYPER[0];
+  const { erProsent, erBYA } = valgtType;
 
-  const pctDisplay = pct !== null ? pct.toFixed(1) : null;
-  const isExact    = pct !== null && Number.isInteger(pct);
-  const overLimit  = pct !== null && maks > 0 && pct > maks;
-  const underMan   = pct !== null && man > 0 && pct < man;
+  const ta        = pf(tomteAreal);
+  const baseVerdi = erBYA ? totalBYA : totBRA;
+  // Beregnet verdi: prosent av tomteareal, eller absolutt m²
+  const beregnet  = erProsent ? (ta > 0 ? (baseVerdi / ta) * 100 : null) : baseVerdi;
+  const maks      = pf(ugMaks);
+  const man       = pf(ugMan);
+  const enhet     = erProsent ? '%' : 'm²';
 
-  // Round-down warning: %-BYA is not a whole number
-  const roundWarn = pct !== null && !isExact;
+  const visVerdi   = beregnet !== null ? beregnet.toFixed(1) : null;
+  const erHeltall  = beregnet !== null && Number.isInteger(beregnet);
+  const overGrense = beregnet !== null && maks > 0 && beregnet > maks;
+  const underGrense= beregnet !== null && man  > 0 && beregnet < man;
+  const avrundWarn = erProsent && beregnet !== null && !erHeltall && maks > 0;
+
+  // Formelforklaring
+  const formel = erProsent
+    ? `${valgtType.verdi} = (${erBYA ? 'Total BYA' : 'Total BRA'} ÷ Tomteareal) × 100. ${erBYA ? 'Parkering og alle overbygde arealer (NS 3940 §5-2) er inkludert i BYA.' : 'BRA inkluderer BRA-i, BRA-b, BRA-e og kjeller/loft.'}`
+    : `Absolutt ${erBYA ? 'BYA (m²)' : 'BRA (m²)'} sammenlignes direkte mot grenseverdien i reguleringsplanen.`;
 
   return (
     <div className="card p-5 space-y-4">
-      <h3 className="section-title">Utnyttelsesgrad (%-BYA)</h3>
+      <h3 className="section-title">Utnyttelsesgrad</h3>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1">Tomteareal (m²)</label>
-          <input
-            type="text" inputMode="decimal"
-            value={tomteAreal}
-            onChange={e => { setTomteAreal(e.target.value); setErrTomt(validateArea(e.target.value, 'Tomteareal')); }}
-            placeholder="0.00"
-            className={inputCls(errTomt)}
-          />
-          <InlineError error={errTomt} />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1">Reguleringstype</label>
-          <select value={ugType} onChange={e => setUgType(e.target.value)} className="input-field">
-            <option>%-BYA</option>
-            <option>BRA</option>
-            <option>U-grad</option>
+        {/* Type utnyttelsesgrad */}
+        <div className="sm:col-span-2">
+          <label className="block text-xs font-semibold text-gray-600 mb-1">Type utnyttelsesgrad</label>
+          <select
+            value={valgtType.verdi}
+            onChange={e => setUgType(e.target.value)}
+            className="input-field text-sm"
+          >
+            {UG_TYPER.map(u => (
+              <option key={u.verdi} value={u.verdi}>{u.etikett}</option>
+            ))}
           </select>
         </div>
 
+        {/* Tomteareal — kun nødvendig for prosentberegning */}
+        {erProsent && (
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Tomteareal (m²)</label>
+            <input
+              type="text" inputMode="decimal"
+              value={tomteAreal}
+              onChange={e => { setTomteAreal(e.target.value); setErrTomt(validateArea(e.target.value, 'Tomteareal')); }}
+              placeholder="0.00"
+              className={inputCls(errTomt)}
+            />
+            <InlineError error={errTomt} />
+          </div>
+        )}
+
         <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1">Minimum fra reguleringsplan</label>
+          <label className="block text-xs font-semibold text-gray-600 mb-1">
+            Minimum fra reguleringsplan ({enhet})
+          </label>
           <input
             type="text" inputMode="decimal"
             value={ugMan}
@@ -63,7 +91,9 @@ function UgradSection({ totalBYA, tomteAreal, setTomteAreal, ugType, setUgType, 
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1">Maksimum fra reguleringsplan</label>
+          <label className="block text-xs font-semibold text-gray-600 mb-1">
+            Maksimum fra reguleringsplan ({enhet})
+          </label>
           <input
             type="text" inputMode="decimal"
             value={ugMaks}
@@ -76,51 +106,56 @@ function UgradSection({ totalBYA, tomteAreal, setTomteAreal, ugType, setUgType, 
       </div>
 
       {/* KPI-kort */}
-      {ta > 0 && (
+      {(beregnet !== null) && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
           <KPI
-            label="%-BYA"
-            value={pctDisplay ?? '—'}
-            unit="%"
-            color={overLimit ? 'text-red-600' : 'text-blue-700'}
+            label={valgtType.verdi}
+            value={visVerdi ?? '—'}
+            unit={enhet}
+            color={overGrense ? 'text-red-600' : 'text-blue-700'}
           />
-          <KPI label="Tomteareal" value={ta.toFixed(0)} unit="m²" color="text-gray-600" />
-          <KPI label="Total BYA" value={totalBYA.toFixed(2)} unit="m²" color="text-amber-700" />
+          {erProsent && ta > 0 && (
+            <KPI label="Tomteareal" value={ta.toFixed(0)} unit="m²" color="text-gray-600" />
+          )}
+          <KPI
+            label={erBYA ? 'Total BYA' : 'Total BRA'}
+            value={baseVerdi.toFixed(1)}
+            unit="m²"
+            color="text-amber-700"
+          />
         </div>
       )}
 
       {/* Advarsler */}
-      {roundWarn && pct !== null && (
+      {avrundWarn && (
         <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-sm text-amber-800">
           <span className="font-semibold">⚠ Avrundingsadvarsel: </span>
-          %-BYA = <strong>{pctDisplay} %</strong> — angis i hele tall i byggesøknad.{' '}
-          {pctDisplay} % kan <strong>ikke</strong> rundes ned til {Math.floor(pct)} % dersom dette
+          {valgtType.verdi} = <strong>{visVerdi} %</strong> — angis i hele tall i byggesøknad.{' '}
+          {visVerdi} % kan <strong>ikke</strong> rundes ned til {Math.floor(beregnet)} % dersom dette
           overskrider reguleringsplanens grense.
         </div>
       )}
 
-      {overLimit && (
+      {overGrense && (
         <div className="bg-red-50 border border-red-300 rounded-xl px-4 py-3 text-sm text-red-700 font-semibold">
-          ✗ Utnyttelsesgraden ({pctDisplay} %) overskrider maks tillatt ({maks} %) i reguleringsplanen.
+          ✗ {valgtType.verdi} ({visVerdi} {enhet}) overskrider maks tillatt ({maks} {enhet}) i reguleringsplanen.
         </div>
       )}
 
-      {underMan && !overLimit && (
+      {underGrense && !overGrense && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-700">
-          ℹ Utnyttelsesgraden ({pctDisplay} %) er under minstekravet ({man} %) i reguleringsplanen.
+          ℹ {valgtType.verdi} ({visVerdi} {enhet}) er under minstekravet ({man} {enhet}) i reguleringsplanen.
         </div>
       )}
 
-      {ta > 0 && pct !== null && !overLimit && !underMan && (
+      {beregnet !== null && !overGrense && !underGrense && (maks > 0 || man > 0) && (
         <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-700 font-semibold">
-          ✓ Utnyttelsesgrad {pctDisplay} % er innenfor reguleringsplanens grenser.
+          ✓ {valgtType.verdi} {visVerdi} {enhet} er innenfor reguleringsplanens grenser.
         </div>
       )}
 
       <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs text-gray-500">
-        <span className="font-semibold">Formel: </span>
-        %-BYA = (Total BYA ÷ Tomteareal) × 100.
-        Parkering og alle overbygde arealer (NS 3940 §5-2) er allerede inkludert i BYA.
+        <span className="font-semibold">Formel: </span>{formel}
       </div>
     </div>
   );
@@ -234,7 +269,7 @@ function NaboavstandSection() {
 
 // ─── Ugrad-side ───────────────────────────────────────────────────────────────
 export const UgradPage = memo(function UgradPage({
-  totalBYA,
+  totalBYA, totBRA,
   tomteAreal, setTomteAreal,
   ugType, setUgType,
   ugMan, setUgMan,
@@ -244,11 +279,12 @@ export const UgradPage = memo(function UgradPage({
     <div className="space-y-5 pb-8">
       <div>
         <h2 className="text-xl font-bold text-gray-900 mb-1">Utnyttelsesgrad</h2>
-        <p className="text-sm text-gray-500">%-BYA per NS 3940 · Naboavstand per pbl §29-4</p>
+        <p className="text-sm text-gray-500">%-BYA / %-BRA / m² per NS 3940 · Naboavstand per pbl §29-4</p>
       </div>
 
       <UgradSection
         totalBYA={totalBYA}
+        totBRA={totBRA}
         tomteAreal={tomteAreal} setTomteAreal={setTomteAreal}
         ugType={ugType} setUgType={setUgType}
         ugMan={ugMan} setUgMan={setUgMan}

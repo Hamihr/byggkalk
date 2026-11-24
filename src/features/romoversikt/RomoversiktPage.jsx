@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import { roomBraNet } from '../bra/utils/braCalc.js';
 import { pf } from '../../shared/utils/pf.js';
+import { sanitertType } from '../../shared/utils/sanitize.js';
 import { ETASJER } from '../../constants/roomTypes.js';
 
 const P_ROM_BADGE = 'bg-blue-100 text-blue-700 border-blue-200';
@@ -16,14 +17,14 @@ function RomRad({ row, kat }) {
   return (
     <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
       <td className="px-4 py-2 text-sm text-gray-700">{row.etasje || '1. etasje'}</td>
-      <td className="px-4 py-2 text-sm text-gray-800 font-medium">{row.type || ''}</td>
+      <td className="px-4 py-2 text-sm text-gray-800 font-medium">{sanitertType(row.type)}</td>
       <td className="px-4 py-2 text-xs text-gray-500">
         {pf(row.l) > 0 && pf(row.b) > 0
           ? `${pf(row.l).toFixed(2)} × ${pf(row.b).toFixed(2)}`
           : ''}
       </td>
       <td className="px-4 py-2 text-sm font-bold text-right text-blue-700">
-        {bra > 0 ? `${bra.toFixed(2)} m²` : ''}
+        {bra > 0 ? `${bra.toFixed(1)} m²` : ''}
       </td>
       <td className="px-4 py-2">
         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${badge}`}>
@@ -48,10 +49,10 @@ function EtasjeGruppe({ etasje, rows }) {
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-gray-700 uppercase tracking-wide">{etasje}</span>
             <div className="flex gap-3 text-xs text-gray-500">
-              {prom > 0 && <span>P-ROM: <strong>{prom.toFixed(2)} m²</strong></span>}
-              {srom > 0 && <span>S-ROM: <strong>{srom.toFixed(2)} m²</strong></span>}
-              {tba  > 0 && <span>TBA: <strong>{tba.toFixed(2)} m²</strong></span>}
-              <span className="text-gray-700 font-bold">Σ {sum.toFixed(2)} m²</span>
+              {prom > 0 && <span>P-ROM: <strong>{prom.toFixed(1)} m²</strong></span>}
+              {srom > 0 && <span>S-ROM: <strong>{srom.toFixed(1)} m²</strong></span>}
+              {tba  > 0 && <span>TBA: <strong>{tba.toFixed(1)} m²</strong></span>}
+              <span className="text-gray-700 font-bold">Σ {sum.toFixed(1)} m²</span>
             </div>
           </div>
         </td>
@@ -124,9 +125,9 @@ export const RomoversiktPage = memo(function RomoversiktPage({
       {/* Totalsum banner */}
       {totBRA > 0 && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-800">
-          <span className="font-semibold">Total BRA: {totBRA.toFixed(2)} m² </span>
-          — P-ROM: <strong>{totPROM.toFixed(2)} m²</strong> + S-ROM: <strong>{totSROM.toFixed(2)} m²</strong>
-          {totTBA > 0 && <span className="ml-2 text-amber-700">· TBA: <strong>{totTBA.toFixed(2)} m²</strong> (oppgis separat)</span>}
+          <span className="font-semibold">Total BRA: {totBRA.toFixed(1)} m² </span>
+          — P-ROM: <strong>{totPROM.toFixed(1)} m²</strong> + S-ROM: <strong>{totSROM.toFixed(1)} m²</strong>
+          {totTBA > 0 && <span className="ml-2 text-amber-700">· TBA: <strong>{totTBA.toFixed(1)} m²</strong> (oppgis separat)</span>}
         </div>
       )}
 
@@ -178,9 +179,9 @@ export const RomoversiktPage = memo(function RomoversiktPage({
               <tfoot>
                 <tr className="bg-gray-50 border-t-2 border-gray-300">
                   <td colSpan={3} className="px-4 py-2.5 text-xs font-bold text-gray-700">Totalt BRA</td>
-                  <td className="px-4 py-2.5 text-sm font-bold text-right text-blue-700">{totBRA.toFixed(2)} m²</td>
+                  <td className="px-4 py-2.5 text-sm font-bold text-right text-blue-700">{totBRA.toFixed(1)} m²</td>
                   <td colSpan={2} className="px-4 py-2.5 text-xs text-gray-400">
-                    P-ROM {totPROM.toFixed(2)} + S-ROM {totSROM.toFixed(2)}
+                    P-ROM {totPROM.toFixed(1)} + S-ROM {totSROM.toFixed(1)}
                   </td>
                 </tr>
               </tfoot>

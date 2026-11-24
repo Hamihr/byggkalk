@@ -85,10 +85,103 @@ export function isRoomMeasurable(row) {
 }
 
 /**
+ * Beregner måleverdig bredde under skråtak per NS 3940 §6.3.2.
+ *
+ * Matematisk modell (symmetrisk saltak):
+ *   - Koordinat d: avstand fra mønet (senter), d=0 ved mønet, d=B/2 ved kneveggen
+ *   - Høyde: h(d) = møneh − (møneh − kneh) × (d / (B/2))
+ *   - Finner d₁₉₀ der h = 1,90 m
+ *   - Måleverdig per side: d₁₉₀ + 0,60 m (NS 3940-tillegget), maks B/2
+ *   - Total måleverdig bredde = 2 × måleverdig per side
+ *
+ * @param {number|string} b       - Total bredde (yttermål)
+ * @param {number|string} moneh   - Mønehøyde (ridge)
+ * @param {number|string} kneh    - Knehøyde (knevegg)
+ * @returns {number} Måleverdig bredde i meter
+ */
+export function calcSkraatakMålbarBredde(b, moneh, kneh) {
+  const B  = pf(b);
+  const Mh = pf(moneh);
+  const Kh = pf(kneh);
+
+  if (B <= 0 || Mh <= 0) return 0;
+  if (Mh < H_MALEVERDIG) return 0;       // Mønet er lavere enn 1,90 m — ikke måleverdig
+  if (Kh >= H_MALEVERDIG) return B;       // Kneveggen er ≥ 1,90 m — hele bredden er måleverdig
+  if (Mh <= Kh) return 0;                 // Ugyldig geometri
+
+  const halfB = B / 2;
+
+  // Avstand fra mønet til 1,90 m-linjen
+  // h(d) = Mh − (Mh − Kh) × (d / halfB) = 1,90
+  // d₁₉₀ = (Mh − 1,90) / (Mh − Kh) × halfB
+  const d190 = ((Mh - H_MALEVERDIG) / (Mh - Kh)) * halfB;
+
+  // Måleverdig per side: d₁₉₀ + 0,60 m (NS 3940 §6.3.2), aldri mer enn halfB
+  const målbarPerSide = Math.min(halfB, d190 + BREDDE_MIN);
+
+  const total = 2 * målbarPerSide;
+  return total < BREDDE_MIN ? 0 : total;
+}
+
+/**
+ * Beregner måleverdig bredde via knehøyde og takvinkel (NS 3940 §6.3.2).
+ * x = (1,90 − hKnev) / tan(α)  →  bMV = B − sides × x
+ */
+export function slopeCalcAngle(bTot, hKnev, alphaDeg, roofSide = 'begge') {
+  const B  = pf(bTot);
+  const hk = pf(hKnev);
+  const al = pf(alphaDeg);
+  if (B <= 0) return { bMV: 0, xPerSide: 0, effectiveX: 0 };
+  if (al <= 0 || hk >= H_MALEVERDIG) return { bMV: B, xPerSide: 0, effectiveX: 0 };
+  const tanA = Math.tan((al * Math.PI) / 180);
+  if (tanA <= 0) return { bMV: B, xPerSide: 0, effectiveX: 0 };
+
+  // x = horisontal avstand fra vegg til 1,90 m-linjen
+  const x = (H_MALEVERDIG - hk) / tanA;
+  const sides = roofSide === 'en' ? 1 : 2;
+
+  // NS 3940 §6.3.2: inntil 0,60 m utenfor 1,90 m-linjen medregnes.
+  // effectiveX = virkelig ikke-måleverdig sone per side (etter 0,60 m-tillegget)
+  const effectiveX = Math.max(0, x - BREDDE_MIN);
+
+  const raw = Math.max(0, B - sides * effectiveX);
+  return { bMV: raw >= BREDDE_MIN ? raw : 0, xPerSide: x, effectiveX };
+}
+
+/**
  * BRA-i (netto): Areal målt fra innside yttervegg.
  * Trekker fra ytterveggtykkelsene i alle fire retninger.
+ *
+ * For Loft-rom med mønehøyde og knehøyde: bruker skråtak-formel per NS 3940 §6.3.2.
  */
 export function roomBraNet(row) {
+  // ⌂ Skråtak-toggle (alle romtyper — hKnev+α eller direkte bMV)
+  if (row?.slopedRoof) {
+    const l = pf(row?.l);
+    const bMV = row.slopeMode === 'direct'
+      ? pf(row?.bMV)
+      : slopeCalcAngle(row.b, row.hKnev, row.alpha, row.roofSide).bMV;
+    if (l <= 0 || bMV <= 0 || l < BREDDE_MIN || bMV < BREDDE_MIN) return 0;
+    const sums = getWallSums(row).outer;
+    return Math.max(0, l - sums.west - sums.east) * Math.max(0, bMV - sums.north - sums.south);
+  }
+
+  // FIX: Avvik 4 — Skråtak-logikk for Loft-rom med mønehøyde/knehøyde
+  if (row?.type === 'Loft' && pf(row?.moneh) > 0) {
+    const l = pf(row?.l);
+    const b = pf(row?.b);
+    if (l <= 0 || b <= 0 || l < BREDDE_MIN) return 0;
+
+    const målbarBredde = calcSkraatakMålbarBredde(b, row.moneh, row.kneh);
+    if (målbarBredde <= 0) return 0;
+
+    const sums = getWallSums(row).outer;
+    const innerL = Math.max(0, l - sums.west - sums.east);
+    const innerB = Math.max(0, målbarBredde - sums.north - sums.south);
+    return innerL * innerB;
+  }
+
+  // Standard sti for alle andre rom
   if (!isRoomMeasurable(row)) return 0;
   const l = pf(row?.l);
   const b = pf(row?.b);
@@ -130,6 +223,20 @@ export function roomByaFootprint(row) {
  */
 export function calcBraForRows(rows) {
   return (rows || []).reduce((sum, row) => sum + roomBraNet(row), 0);
+}
+
+/**
+ * FIX: P1-5 — resizeWalls eksporteres herfra som 'Single Source of Truth'.
+ * WallEditorInline importerer denne i stedet for å duplisere logikken.
+ */
+export function resizeWalls(row, nextCount) {
+  const count = Math.max(1, Math.min(ROOM_MAX_WALLS, Number(nextCount) || 4));
+  const current = normalizeWalls(row);
+  return Array.from({ length: count }, (_, idx) => ({
+    ...(current[idx] || { id: `w${idx + 1}`, type: idx < 4 ? 'Yttervegg' : 'Innervegg', thickness: '' }),
+    id:    current[idx]?.id    || `w${idx + 1}`,
+    label: current[idx]?.label || getWallName(idx),
+  }));
 }
 
 /**
